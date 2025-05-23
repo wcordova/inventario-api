@@ -1,8 +1,15 @@
 ----------------------- ESQUEMA multitenant -----------------------
-CREATE TABLE public.tenants (
-    id SERIAL PRIMARY KEY,  
-    name VARCHAR(255) NOT NULL UNIQUE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+create table tenants
+(
+    id         serial
+        primary key,
+    name       varchar(255)        not null
+        unique,
+    created_at timestamp default CURRENT_TIMESTAMP,
+    subdomain  varchar(255)        not null,
+    nit        varchar(20),
+    direccion  text,
+    state      integer   default 1 not null
 );
 
 CREATE TABLE public.cache (
