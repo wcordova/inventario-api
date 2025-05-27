@@ -6,11 +6,12 @@ use Validator;
 use App\Models\User;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Gate;
-  
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
   
 class AuthController extends Controller
 {
- 
     /**
      * Register a User.
      *
@@ -46,29 +47,31 @@ class AuthController extends Controller
      */
     public function login()
     {
-        \Log::info('Iniciando proceso de login');
+        $tenantName = request()->tenant;
+        Log::info('Iniciando proceso de login', ['tenant' => $tenantName]);
         $credentials = request(['email', 'password']);
-        \Log::info('Credenciales recibidas:', ['email' => $credentials['email']]);
+        Log::info('Credenciales recibidas:', ['email' => $credentials['email'], 'tenant' => $tenantName]);
   
         try {
             // Verificar si el usuario existe
             $user = User::where('email', $credentials['email'])->first();
+                       
             if (!$user) {
-                \Log::error('Usuario no encontrado en la base de datos');
+                Log::error('Usuario no encontrado en la base de datos', ['tenant' => $tenantName]);
                 return response()->json(['error' => 'Usuario no encontrado'], 401);
             }
-            \Log::info('Usuario encontrado en la base de datos', ['user_id' => $user->id]);
+            Log::info('Usuario encontrado en la base de datos', ['user_id' => $user->id, 'tenant' => $tenantName]);
 
             // Intentar autenticación
             if (! $token = auth()->attempt($credentials)) {
-                \Log::error('Falló el intento de autenticación - Credenciales inválidas');
+                Log::error('Falló el intento de autenticación - Credenciales inválidas', ['tenant' => $tenantName]);
                 return response()->json(['error' => 'Credenciales inválidas'], 401);
             }
-            \Log::info('Autenticación exitosa, token generado');
+            Log::info('Autenticación exitosa, token generado', ['tenant' => $tenantName]);
             return $this->respondWithToken($token);
         } catch (\Exception $e) {
-            \Log::error('Error en el proceso de login: ' . $e->getMessage());
-            \Log::error('Stack trace: ' . $e->getTraceAsString());
+            Log::error('Error en el proceso de login: ' . $e->getMessage(), ['tenant' => $tenantName]);
+            Log::error('Stack trace: ' . $e->getTraceAsString());
             return response()->json(['error' => 'Error en el proceso de autenticación', 'message' => $e->getMessage()], 500);
         }
     }
@@ -115,14 +118,40 @@ class AuthController extends Controller
     protected function respondWithToken($token)
     {
         try {
-            \Log::info('Iniciando respuesta con token');
+            $tenantName = request()->tenant;
+            Log::info('Iniciando respuesta con token', ['tenant' => $tenantName]);
             $user = auth('api')->user();
-            \Log::info('Usuario autenticado:', ['id' => $user->id, 'email' => $user->email]);
+            Log::info('Usuario autenticado:', [
+                'id' => $user->id, 
+                'email' => $user->email,
+                'tenant' => $tenantName
+            ]);
             
-            $permissions = $user->getAllPermissions()->map(function($permission) {
-                return $permission->name;
-            });
-            \Log::info('Permisos del usuario:', ['permissions' => $permissions->toArray()]);
+            // Obtener permisos directamente de la base de datos
+            $permissions = DB::table($tenantName . '.permissions')
+                ->join($tenantName . '.model_has_permissions', 'permissions.id', '=', 'model_has_permissions.permission_id')
+                ->where('model_has_permissions.model_id', $user->id)
+                ->where('model_has_permissions.model_type', get_class($user))
+                ->pluck('permissions.name');
+
+            Log::info('Permisos del usuario:', ['permissions' => $permissions->toArray(), 'tenant' => $tenantName]);
+
+            // Obtener sucursal directamente de la base de datos
+            $sucursale = null;
+            if ($user->sucursale_id) {
+                $sucursale = DB::table($tenantName . '.sucursales')
+                    ->where('id', $user->sucursale_id)
+                    ->whereNull('deleted_at')
+                    ->first();
+            }
+
+            // Obtener rol directamente de la base de datos
+            $role = null;
+            if ($user->role_id) {
+                $role = DB::table($tenantName . '.roles')
+                    ->where('id', $user->role_id)
+                    ->first();
+            }
 
             return response()->json([
                 'access_token' => $token,
@@ -134,18 +163,19 @@ class AuthController extends Controller
                     "avatar" => $user->avatar ? env("APP_URL") . "storage/" . $user->avatar : null,
                     "sucursale_id" => $user->sucursale_id,
                     "sucursale" => [
-                        "name" => $user->sucursale->name ?? null,
+                        "name" => $sucursale->name ?? null,
                     ],
                     "role" => [
-                        "id" => $user->role->id ?? null,
-                        "name" => $user->role->name ?? null
+                        "id" => $role->id ?? null,
+                        "name" => $role->name ?? null
                     ],
                     "permissions" => $permissions,
+                    "tenant" => $tenantName
                 ]
             ]);
         } catch (\Exception $e) {
-            \Log::error('Error en respondWithToken: ' . $e->getMessage());
-            \Log::error('Stack trace: ' . $e->getTraceAsString());
+            Log::error('Error en respondWithToken: ' . $e->getMessage(), ['tenant' => $tenantName]);
+            Log::error('Stack trace: ' . $e->getTraceAsString());
             throw $e;
         }
     }
