@@ -3,6 +3,7 @@
 namespace App\Models\Kardex;
 
 use Carbon\Carbon;
+use App\Traits\HasTenantSchema;
 use App\Models\Config\Unit;
 use App\Models\Product\Product;
 use App\Models\Config\Warehouse;
@@ -10,6 +11,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class ProductStockInitial extends Model
 {
+    use HasTenantSchema;
+
     protected $fillable = [
         "product_id",
         "unit_id",
@@ -19,11 +22,36 @@ class ProductStockInitial extends Model
         "created_at"
     ];
 
-    // public function setCreatedAtAttribute($value)
-    // {
-    // 	date_default_timezone_set('America/Lima');
-    //     $this->attributes["created_at"]= Carbon::now();
-    // }
+    /**
+     * Create a new model instance.
+     *
+     * @return void
+     */
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+        $this->schema = request()->tenant ?? 'public';
+    }
+
+    /**
+     * Get the table associated with the model.
+     *
+     * @return string
+     */
+    public function getTable()
+    {
+        return $this->schema . '.' . $this->table;
+    }
+
+    /**
+     * Get the schema associated with the model.
+     *
+     * @return string
+     */
+    public function getSchema()
+    {
+        return $this->schema;
+    }
 
     public function setUpdatedAtAttribute($value)
     {

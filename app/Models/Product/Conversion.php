@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use App\Models\User;
 use App\Models\Config\Unit;
 use App\Models\Config\Warehouse;
+use App\Traits\HasTenantSchema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +14,8 @@ use Illuminate\Support\Facades\DB;
 class Conversion extends Model
 {
     use SoftDeletes;
+    use HasTenantSchema;
+
     protected $fillable = [
         "product_id",
         "warehouse_id",
@@ -23,6 +26,37 @@ class Conversion extends Model
         "quantity_end",
         "description"
     ];
+
+    /**
+     * Create a new model instance.
+     *
+     * @return void
+     */
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+        $this->schema = request()->tenant ?? 'public';
+    }
+
+    /**
+     * Get the table associated with the model.
+     *
+     * @return string
+     */
+    public function getTable()
+    {
+        return $this->schema . '.' . $this->table;
+    }
+
+    /**
+     * Get the schema associated with the model.
+     *
+     * @return string
+     */
+    public function getSchema()
+    {
+        return $this->schema;
+    }
 
     public function setCreatedAtAttribute($value)
     {

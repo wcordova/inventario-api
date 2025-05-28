@@ -39,19 +39,19 @@ class IdentifyTenant
             
             // Verify if tenant exists
             $schemaExists = DB::select("SELECT schema_name FROM information_schema.schemata WHERE schema_name = ?", [$tenantName]);
-            
+
             if (empty($schemaExists)) {
                 Log::error("Tenant schema not found: {$tenantName}", [
                     'host' => $host,
                     'tenant' => $tenantName
                 ]);
                 abort(404, 'Tenant not found');
-            }
+        }
 
             // Store tenant information in the request for later use
             $request->merge(['tenant' => $tenantName]);
-            
-            return $next($request);
+
+        return $next($request);
         } catch (\Exception $e) {
             Log::error("Error identifying tenant: " . $e->getMessage(), [
                 'host' => $request->getHost(),

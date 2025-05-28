@@ -5,12 +5,15 @@ namespace App\Models\Product;
 use Carbon\Carbon;
 use App\Models\Config\Unit;
 use App\Models\Config\Sucursale;
+use App\Traits\HasTenantSchema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ProductWallet extends Model
 {
     use SoftDeletes;
+    use HasTenantSchema;
+
     protected $fillable = [
         "product_id",
         "type_client",
@@ -18,6 +21,38 @@ class ProductWallet extends Model
         "unit_id",
         "price"
     ];
+
+    /**
+     * Create a new model instance.
+     *
+     * @return void
+     */
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+        $this->schema = request()->tenant ?? 'public';
+    }
+
+    /**
+     * Get the table associated with the model.
+     *
+     * @return string
+     */
+    public function getTable()
+    {
+        return $this->schema . '.' . $this->table;
+    }
+
+    /**
+     * Get the schema associated with the model.
+     *
+     * @return string
+     */
+    public function getSchema()
+    {
+        return $this->schema;
+    }
+
     public function setCreatedAtAttribute($value)
     {
     	date_default_timezone_set('America/Lima');
