@@ -64,4 +64,5 @@ trait HasTenantSchema
     {
         return request()->tenant ?? 'public'; // Fallback a 'public' si no hay tenant
     }
+
 } 

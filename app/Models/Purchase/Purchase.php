@@ -32,6 +32,8 @@ class Purchase extends Model
         "description"
     ];
 
+    protected $table = 'purchases';
+
     /**
      * Create a new model instance.
      *

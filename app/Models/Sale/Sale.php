@@ -40,6 +40,8 @@ class Sale extends Model
         // "updated_at",
     ];
     
+    protected $table = 'sales';
+
     /**
      * Create a new model instance.
      *

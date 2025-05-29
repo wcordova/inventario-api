@@ -28,6 +28,7 @@ class KpiController extends Controller
                 ->whereYear("created_at", $year)
                 ->whereMonth("created_at", $month)
                 ->where("state_sale", 1)
+                ->whereNull("$schema.sales.deleted_at")
                 ->sum("total");
 
             $total_sales_month_before = Sale::from("$schema.sales")
