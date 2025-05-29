@@ -14,72 +14,94 @@ class KpiController extends Controller
 {
     //
     public function information_general() {
-        $year = date("Y");
-        $month = date("m");
+        try {
+            $year = date("Y");
+            $month = date("m");
+            $date_before = Carbon::parse("$year-$month-01")->subMonth(1);
+            $schema = request()->tenant ?? 'public';
 
-        $date_before = Carbon::parse($year."-".$month."-01")->subMonth(1);
+            // Debug
+            \Log::info("Calculating KPI for schema: $schema, year: $year, month: $month");
 
-        $total_sales_month_current = Sale::whereYear("created_at",$year)
-                                        ->whereMonth("created_at",$month)
-                                        ->where("state_sale",1)
-                                        ->sum("total");
+            // Consultas con manejo de esquema
+            $total_sales_month_current = Sale::from("$schema.sales")
+                ->whereYear("created_at", $year)
+                ->whereMonth("created_at", $month)
+                ->where("state_sale", 1)
+                ->sum("total");
 
-        $total_sales_month_before = Sale::whereYear("created_at",$date_before->format("Y"))
-                                        ->whereMonth("created_at",$date_before->format("m"))
-                                        ->where("state_sale",1)
-                                        ->sum("total");
-        $variation_percentage_total_sales = $total_sales_month_before > 0 ? (($total_sales_month_current - $total_sales_month_before)/$total_sales_month_before) * 100 : 0;
-        
-        $schema = request()->tenant ?? 'public';
+            $total_sales_month_before = Sale::from("$schema.sales")
+                ->whereYear("created_at", $date_before->format("Y"))
+                ->whereMonth("created_at", $date_before->format("m"))
+                ->where("state_sale", 1)
+                ->sum("total");
 
-        $sucursales_most_sales_month_current = DB::table("$schema.sales")
-                                                ->whereNull("sales.deleted_at")
-                                                ->join("$schema.sucursales", "sales.sucursale_id", "=", "sucursales.id")
-                                                ->whereYear("sales.created_at", $year)
-                                                ->whereMonth("sales.created_at", $month)
-                                                ->where("sales.state_sale", 1)
-                                                ->selectRaw("
-                                                    sales.sucursale_id as sucursal_most_sale_id,
-                                                    sucursales.name as sucursale_most_sales,
-                                                    SUM(sales.total) as total_sales,
-                                                    count(*) as count_sales
-                                                ")
-                                                ->groupBy("sucursal_most_sale_id", 'sucursale_most_sales')
-                                                ->orderBy("total_sales", "desc")
-                                                ->take(1)
-                                                ->first();
-        $variation_percentage_sucursal_most_sale = 0;
-        if($sucursales_most_sales_month_current){
-            $total_sales_month_before_sucursale_most_sales = Sale::where("sucursale_id",$sucursales_most_sales_month_current->sucursal_most_sale_id)
-                                                                    ->whereYear("created_at",$date_before->format("Y"))
-                                                                    ->whereMonth("created_at",$date_before->format("m"))
-                                                                    ->where("state_sale",1)
-                                                                    ->sum("total");
-    
-            $variation_percentage_sucursal_most_sale = $total_sales_month_before_sucursale_most_sales > 0 ? (($sucursales_most_sales_month_current->total_sales - $total_sales_month_before_sucursale_most_sales)/$total_sales_month_before_sucursale_most_sales) * 100 : 0;
+            $variation_percentage_total_sales = $total_sales_month_before > 0 
+                ? (($total_sales_month_current - $total_sales_month_before) / $total_sales_month_before) * 100 
+                : ($total_sales_month_current > 0 ? 100 : 0);
+
+            // Sucursal con más ventas (seguro contra null)
+            $sucursales_most_sales_month_current = DB::table("$schema.sales")
+                ->whereNull("sales.deleted_at")
+                ->join("$schema.sucursales", "sales.sucursale_id", "=", "sucursales.id")
+                ->whereYear("sales.created_at", $year)
+                ->whereMonth("sales.created_at", $month)
+                ->where("sales.state_sale", 1)
+                ->selectRaw("
+                    sales.sucursale_id as sucursal_most_sale_id,
+                    sucursales.name as sucursale_most_sales,
+                    SUM(sales.total) as total_sales,
+                    count(*) as count_sales
+                ")
+                ->groupBy("sucursal_most_sale_id", 'sucursale_most_sales')
+                ->orderBy("total_sales", "desc")
+                ->first();
+
+            $variation_percentage_sucursal_most_sale = 0;
+            if ($sucursales_most_sales_month_current) {
+                $total_sales_month_before_sucursale = Sale::from("$schema.sales")
+                    ->where("sucursale_id", $sucursales_most_sales_month_current->sucursal_most_sale_id)
+                    ->whereYear("created_at", $date_before->format("Y"))
+                    ->whereMonth("created_at", $date_before->format("m"))
+                    ->where("state_sale", 1)
+                    ->sum("total");
+
+                $variation_percentage_sucursal_most_sale = $total_sales_month_before_sucursale > 0 
+                    ? (($sucursales_most_sales_month_current->total_sales - $total_sales_month_before_sucursale) / $total_sales_month_before_sucursale) * 100 
+                    : ($sucursales_most_sales_month_current->total_sales > 0 ? 100 : 0);
+            }
+
+            // Compras
+            $purchase_total_month_current = Purchase::from("$schema.purchases")
+                ->whereYear("created_at", $year)
+                ->whereMonth("created_at", $month)
+                ->where("state", 3)
+                ->sum("total");
+
+            $purchase_total_month_before = Purchase::from("$schema.purchases")
+                ->whereYear("created_at", $date_before->format("Y"))
+                ->whereMonth("created_at", $date_before->format("m"))
+                ->where("state", 3)
+                ->sum("total");
+
+            $variation_percentage_purchase = $purchase_total_month_before > 0 
+                ? (($purchase_total_month_current - $purchase_total_month_before) / $purchase_total_month_before) * 100 
+                : ($purchase_total_month_current > 0 ? 100 : 0);
+
+            return response()->json([
+                "variation_percentage_purchase" => round($variation_percentage_purchase,2),
+                "purchase_total_month_before" => round($purchase_total_month_before,2),
+                "purchase_total_month_current" => round($purchase_total_month_current,2),
+                "variation_percentage_sucursal_most_sale" => round($variation_percentage_sucursal_most_sale,2),
+                "sucursales_most_sales_month_current" => $sucursales_most_sales_month_current,
+                "variation_percentage_total_sales" => round($variation_percentage_total_sales,2),
+                "total_sales_month_current" => round($total_sales_month_current,2),
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                "error" => "Error al calcular la información general: " . $e->getMessage(),
+            ], 500);
         }
-        
-        $purchase_total_month_current = Purchase::whereYear("created_at",$year)
-                                                    ->whereMonth("created_at",$month)
-                                                    ->where("state",3)
-                                                    ->sum("total");
-
-        $purchase_total_month_before = Purchase::whereYear("created_at",$date_before->format("Y"))
-                                                    ->whereMonth("created_at",$date_before->format("m"))
-                                                    ->where("state",3)
-                                                    ->sum("total");
-
-        $variation_percentage_purchase = $purchase_total_month_before > 0 ? (($purchase_total_month_current - $purchase_total_month_before)/$purchase_total_month_before)*100 : 0;
-        
-        return response()->json([
-            "variation_percentage_purchase" => round($variation_percentage_purchase,2),
-            "purchase_total_month_before" => round($purchase_total_month_before,2),
-            "purchase_total_month_current" => round($purchase_total_month_current,2),
-            "variation_percentage_sucursal_most_sale" => round($variation_percentage_sucursal_most_sale,2),
-            "sucursales_most_sales_month_current" => $sucursales_most_sales_month_current,
-            "variation_percentage_total_sales" => round($variation_percentage_total_sales,2),
-            "total_sales_month_current" => round($total_sales_month_current,2),
-        ]);
     }
 
     public function asesor_most_sales(){

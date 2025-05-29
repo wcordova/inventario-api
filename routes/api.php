@@ -114,15 +114,7 @@ Route::group([
 
 
     Route::group(["prefix" => "kpi",'middleware' => ['permission:dashboard']],function(){
-        Route::post("information_general", function() {
-            $user = auth()->user();
-            dd([
-                'user_id' => $user->id,
-                'permissions' => $user->getAllPermissions()->pluck('name'),
-                'has_permission' => $user->hasPermissionTo('dashboard')
-            ]);
-        })->middleware(['auth:api', 'permission:dashboard']);
-       // Route::post("information_general",[KpiController::class,"information_general"]);
+        Route::post("information_general",[KpiController::class,"information_general"]);
         Route::post("asesor_most_sales",[KpiController::class,"asesor_most_sales"]);
         Route::post("sales_payment_total_pending",[KpiController::class,"sales_payment_total_pending"]);
         Route::post("sucursales_reporte_sales",[KpiController::class,"sucursales_reporte_sales"]);
