@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use App\Permission\CustomPermissionRegistrar;
 use Spatie\Permission\PermissionRegistrar;
+use Illuminate\Support\Facades\DB;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -27,6 +28,10 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::before(function ($user, $ability) {
             return $user->hasRole('Super-Admin') ? true : null;
+        });
+
+        DB::listen(function($query) {
+            \Log::info("Query: " . $query->sql . " | Bindings: " . json_encode($query->bindings));
         });
     }
 }
