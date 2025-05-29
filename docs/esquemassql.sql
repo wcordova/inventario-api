@@ -18,6 +18,8 @@ CREATE TABLE public.cache (
     expiration integer NOT NULL
 );
 
+ALTER TABLE public.cache ADD CONSTRAINT cache_key_unique UNIQUE (key);
+
 CREATE TABLE public.cache_locks (
     key character varying(255) NOT NULL,
     owner character varying(255) NOT NULL,

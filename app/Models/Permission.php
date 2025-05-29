@@ -37,7 +37,19 @@ class Permission extends SpatiePermission
      */
     public function getTable()
     {
-        return $this->schema . '.' . $this->table;
+        $table = $this->schema . '.' . parent::getTable();
+        \Log::info("Tabla con esquema generada en Permission: {$table}");
+        return $table;
+    }
+
+    /**
+     * Override the default query builder to include the schema.
+     *
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function newQuery()
+    {
+        return parent::newQuery()->from($this->getTable());
     }
 
     /**

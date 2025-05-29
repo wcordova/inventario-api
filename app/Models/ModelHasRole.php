@@ -25,8 +25,7 @@ class ModelHasRole extends SpatieModelHasRole
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
-        $this->schema = request()->tenant ?? 'public';
-        $this->table = $this->schema . '.' . $this->getTable();
+        $this->schema = request()->tenant ?? 'public';      
     }
 
     /**

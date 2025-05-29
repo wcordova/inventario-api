@@ -30,19 +30,22 @@ class KpiController extends Controller
                                         ->sum("total");
         $variation_percentage_total_sales = $total_sales_month_before > 0 ? (($total_sales_month_current - $total_sales_month_before)/$total_sales_month_before) * 100 : 0;
         
-        $sucursales_most_sales_month_current = DB::table("sales")->whereNull("sales.deleted_at")
-                                                ->join("sucursales","sales.sucursale_id","=","sucursales.id")
-                                                ->whereYear("sales.created_at",$year)
-                                                ->whereMonth("sales.created_at",$month)
-                                                ->where("sales.state_sale",1)
+        $schema = request()->tenant ?? 'public';
+
+        $sucursales_most_sales_month_current = DB::table("$schema.sales")
+                                                ->whereNull("sales.deleted_at")
+                                                ->join("$schema.sucursales", "sales.sucursale_id", "=", "sucursales.id")
+                                                ->whereYear("sales.created_at", $year)
+                                                ->whereMonth("sales.created_at", $month)
+                                                ->where("sales.state_sale", 1)
                                                 ->selectRaw("
                                                     sales.sucursale_id as sucursal_most_sale_id,
                                                     sucursales.name as sucursale_most_sales,
                                                     SUM(sales.total) as total_sales,
                                                     count(*) as count_sales
                                                 ")
-                                                ->groupBy("sucursal_most_sale_id",'sucursale_most_sales')
-                                                ->orderBy("total_sales","desc")
+                                                ->groupBy("sucursal_most_sale_id", 'sucursale_most_sales')
+                                                ->orderBy("total_sales", "desc")
                                                 ->take(1)
                                                 ->first();
         $variation_percentage_sucursal_most_sale = 0;

@@ -4,6 +4,8 @@ namespace App\Traits;
 
 use App\Services\TenantSchemaService;
 use Illuminate\Support\Facades\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
 
 trait HasTenantSchema
 {
@@ -24,6 +26,7 @@ trait HasTenantSchema
         parent::__construct($attributes);
         $this->schema = Request::get('tenant') ?? 'public';
         TenantSchemaService::setSchema();
+        DB::enableQueryLog();
     }
 
     /**
@@ -33,11 +36,7 @@ trait HasTenantSchema
      */
     public function getTable()
     {
-        $table = parent::getTable();
-        if (strpos($table, '.') !== false) {
-            return $table;
-        }
-        return $this->schema . '.' . $table;
+        return $this->getSchema() . '.' . parent::getTable();
     }
 
     /**
@@ -51,6 +50,8 @@ trait HasTenantSchema
         if (strpos($table, '.') !== false) {
             return $table;
         }
+        // Ejemplo de logging (opcional):
+        \Log::info("Generando tabla pivote para esquema: {$this->schema}.{$table}");    
         return $this->schema . '.' . $table;
     }
 
@@ -61,6 +62,6 @@ trait HasTenantSchema
      */
     public function getSchema()
     {
-        return $this->schema;
+        return request()->tenant ?? 'public'; // Fallback a 'public' si no hay tenant
     }
 } 
