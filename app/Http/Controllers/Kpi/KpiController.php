@@ -7,32 +7,34 @@ use App\Models\Sale\Sale;
 use Illuminate\Http\Request;
 use App\Models\Config\Sucursale;
 use App\Models\Purchase\Purchase;
+use App\Models\Sale\SaleDetail;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
 
 class KpiController extends Controller
 {
-    //
+    
+    protected $schema;
+
+    public function __construct()
+    {
+        $this->schema = request()->tenant ?? 'public';
+    }
+
     public function information_general() {
         try {
             $year = date("Y");
             $month = date("m");
             $date_before = Carbon::parse("$year-$month-01")->subMonth(1);
-            $schema = request()->tenant ?? 'public';
-
-            // Debug
-            \Log::info("Calculating KPI for schema: $schema, year: $year, month: $month");
 
             // Consultas con manejo de esquema
-            $total_sales_month_current = Sale::from("$schema.sales")
-                ->whereYear("created_at", $year)
+            $total_sales_month_current = Sale::whereYear("created_at", $year)
                 ->whereMonth("created_at", $month)
                 ->where("state_sale", 1)
-                ->whereNull("$schema.sales.deleted_at")
+                ->whereNull("$this->schema.sales.deleted_at")
                 ->sum("total");
 
-            $total_sales_month_before = Sale::from("$schema.sales")
-                ->whereYear("created_at", $date_before->format("Y"))
+            $total_sales_month_before = Sale::whereYear("created_at", $date_before->format("Y"))
                 ->whereMonth("created_at", $date_before->format("m"))
                 ->where("state_sale", 1)
                 ->sum("total");
@@ -42,9 +44,8 @@ class KpiController extends Controller
                 : ($total_sales_month_current > 0 ? 100 : 0);
 
             // Sucursal con más ventas (seguro contra null)
-            $sucursales_most_sales_month_current = DB::table("$schema.sales")
-                ->whereNull("sales.deleted_at")
-                ->join("$schema.sucursales", "sales.sucursale_id", "=", "sucursales.id")
+            $sucursales_most_sales_month_current = Sale::whereNull("sales.deleted_at")
+                ->join("$this->schema.sucursales", "sales.sucursale_id", "=", "sucursales.id")
                 ->whereYear("sales.created_at", $year)
                 ->whereMonth("sales.created_at", $month)
                 ->where("sales.state_sale", 1)
@@ -60,7 +61,7 @@ class KpiController extends Controller
 
             $variation_percentage_sucursal_most_sale = 0;
             if ($sucursales_most_sales_month_current) {
-                $total_sales_month_before_sucursale = Sale::from("$schema.sales")
+                $total_sales_month_before_sucursale = Sale::from("$this->schema.sales")
                     ->where("sucursale_id", $sucursales_most_sales_month_current->sucursal_most_sale_id)
                     ->whereYear("created_at", $date_before->format("Y"))
                     ->whereMonth("created_at", $date_before->format("m"))
@@ -73,14 +74,12 @@ class KpiController extends Controller
             }
 
             // Compras
-            $purchase_total_month_current = Purchase::from("$schema.purchases")
-                ->whereYear("created_at", $year)
+            $purchase_total_month_current = Purchase::whereYear("created_at", $year)
                 ->whereMonth("created_at", $month)
                 ->where("state", 3)
                 ->sum("total");
 
-            $purchase_total_month_before = Purchase::from("$schema.purchases")
-                ->whereYear("created_at", $date_before->format("Y"))
+            $purchase_total_month_before = Purchase::whereYear("created_at", $date_before->format("Y"))
                 ->whereMonth("created_at", $date_before->format("m"))
                 ->where("state", 3)
                 ->sum("total");
@@ -110,12 +109,9 @@ class KpiController extends Controller
         $month = date("m");
 
         $date_before = Carbon::parse($year."-".$month."-01")->subMonth(1);
-        // 1 - jose jaico - 100 
-        // 2 - camila - 150
-        // 1 - jose jaico - 150
-        // 1 - jose jaico - 250
-        $asesores_m_most_sales_month_current = DB::table("sales")->whereNull("sales.deleted_at")
-                                                ->join("users","sales.user_id","=","users.id")
+
+        $asesores_m_most_sales_month_current = Sale::whereNull("sales.deleted_at")
+                                                ->join("$this->schema.users","sales.user_id","=","users.id")
                                                 ->where("sales.state_sale",1)
                                                 ->whereYear("sales.created_at",$year)
                                                 ->whereMonth("sales.created_at",$month)
@@ -142,8 +138,8 @@ class KpiController extends Controller
 
         }
 
-        $asesores_f_most_sales_month_current = DB::table("sales")->whereNull("sales.deleted_at")
-                                            ->join("users","sales.user_id","=","users.id")
+        $asesores_f_most_sales_month_current = Sale::whereNull("sales.deleted_at")
+                                            ->join("$this->schema.users","sales.user_id","=","users.id")
                                             ->where("sales.state_sale",1)
                                             ->whereYear("sales.created_at",$year)
                                             ->whereMonth("sales.created_at",$month)
@@ -213,8 +209,14 @@ class KpiController extends Controller
                                     ->where("state_sale",1)
                                     ->count();
 
-        $percentage_sale_payment_complete = ($num_sales_payment_total_month_current/$num_sales_month_current) *  100;
-        $percentage_sale_pending = ($num_sales_payment_pending_month_current/$num_sales_month_current) * 100;
+        $percentage_sale_payment_complete = $num_sales_month_current > 0 
+            ? ($num_sales_payment_total_month_current / $num_sales_month_current) * 100 
+            : 0;
+
+        $percentage_sale_pending = $num_sales_month_current > 0 
+            ? ($num_sales_payment_pending_month_current / $num_sales_month_current) * 100 
+            : 0;
+        
         return response()->json([
             "percentage_sale_pending" => round($percentage_sale_pending,2),
             "percentage_sale_payment_complete" => round($percentage_sale_payment_complete,2),
@@ -298,8 +300,8 @@ class KpiController extends Controller
         $month = date("m");
         $date_before = Carbon::parse($year."-".$month."-01")->subMonth(1);
 
-        $client_most_sale = DB::table("sales")->whereNull("sales.deleted_at")
-                                ->join("clients","sales.client_id","=","clients.id")
+        $client_most_sale = Sale::whereNull("sales.deleted_at")
+                                ->join("$this->schema.clients","sales.client_id","=","clients.id")
                                 ->where("sales.state_sale",1)
                                 ->whereYear("sales.created_at",$year)
                                 ->whereMonth("sales.created_at",$month)
@@ -335,7 +337,7 @@ class KpiController extends Controller
     public function sales_x_month_of_year(Request $request){
         $year = $request->year;
 
-        $sale_x_month_of_year_current = DB::table("sales")->whereNull("sales.deleted_at")
+        $sale_x_month_of_year_current = Sale::whereNull("sales.deleted_at")
                                                 ->where("sales.state_sale",1)
                                                 ->whereYear("sales.created_at",$year)
                                                 ->selectRaw("
@@ -345,7 +347,7 @@ class KpiController extends Controller
                                                 ->groupBy("created_at_format")
                                                 ->get();
 
-        $sale_x_month_of_year_before = DB::table("sales")->whereNull("sales.deleted_at")
+        $sale_x_month_of_year_before = Sale::whereNull("sales.deleted_at")
                                                 ->where("sales.state_sale",1)
                                                 ->whereYear("sales.created_at",$year - 1)
                                                 ->selectRaw("
@@ -367,9 +369,9 @@ class KpiController extends Controller
         $year = $request->year;
         $month = $request->month;
 
-        $categories_most_sales = DB::table("sale_details")->whereNull("sale_details.deleted_at")
-                                    ->join("sales","sale_details.sale_id","=","sales.id")
-                                    ->join("product_categories","sale_details.product_categorie_id","=","product_categories.id")
+        $categories_most_sales = SaleDetail::whereNull("sale_details.deleted_at")
+                                    ->join("$this->schema.sales","sale_details.sale_id","=","sales.id")
+                                    ->join("$this->schema.product_categories","sale_details.product_categorie_id","=","product_categories.id")
                                     ->whereNull("sales.deleted_at")
                                     ->where("sales.state_sale",1)
                                     ->whereYear("sale_details.created_at",$year)
@@ -389,9 +391,9 @@ class KpiController extends Controller
         $categories_products = collect([]);
         foreach ($categories_most_sales as $key => $categories_most_sale) {
             
-            $product_most_sale_of_categorie = DB::table("sale_details")->whereNull("sale_details.deleted_at")
-                                                ->join("sales","sale_details.sale_id","=","sales.id")
-                                                ->join("products","sale_details.product_id","=","products.id")
+            $product_most_sale_of_categorie = SaleDetail::whereNull("sale_details.deleted_at")
+                                                ->join("$this->schema.sales","sale_details.sale_id","=","sales.id")
+                                                ->join("$this->schema.products","sale_details.product_id","=","products.id")
                                                 ->whereNull("sales.deleted_at")
                                                 ->where("sales.state_sale",1)
                                                 ->whereYear("sale_details.created_at",$year)

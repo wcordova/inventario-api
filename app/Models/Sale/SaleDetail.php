@@ -16,6 +16,8 @@ class SaleDetail extends Model
     use SoftDeletes;
     use HasTenantSchema;
 
+    protected $table = 'sale_details';
+
     protected $fillable = [
         "sale_id",
         "product_id",

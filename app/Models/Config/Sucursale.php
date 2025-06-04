@@ -12,6 +12,8 @@ class Sucursale extends Model
     use SoftDeletes;
     use HasTenantSchema;
 
+    protected $table = 'sucursales';
+
     protected $fillable = [
         "name",
         "address",
