@@ -36,7 +36,8 @@ trait HasTenantSchema
      */
     public function getTable()
     {
-        return $this->getSchema() . '.' . parent::getTable();
+        $schema = request()->tenant ?? 'public';
+        return "{$schema}.{$this->table}";
     }
 
     /**
@@ -50,7 +51,6 @@ trait HasTenantSchema
         if (strpos($table, '.') !== false) {
             return $table;
         }
-        // Ejemplo de logging (opcional):
         \Log::info("Generando tabla pivote para esquema: {$this->schema}.{$table}");    
         return $this->schema . '.' . $table;
     }
@@ -65,4 +65,8 @@ trait HasTenantSchema
         return request()->tenant ?? 'public'; // Fallback a 'public' si no hay tenant
     }
 
+    public function getSchemaAttribute()
+    {
+        return request()->tenant ?? 'public';
+    }
 } 

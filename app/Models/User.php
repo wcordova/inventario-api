@@ -119,7 +119,7 @@ class User extends Authenticatable implements JWTSubject
 
     public function role()
     {
-        return $this->belongsTo(Role::class, "role_id");
+        return $this->belongsTo(Role::class)->from($this->schema . '.roles');
     }
 
     public function sucursale(){

@@ -37,7 +37,12 @@ class Role extends SpatieRole
      */
     public function getTable()
     {
-        return $this->schema . '.' . $this->table;
+        $table = parent::getTable();
+        if (!str_contains($table, $this->schema . '.')) {
+            $table = $this->schema . '.' . $table;
+        }
+        \Log::info("Tabla con esquema generada en Role: {$table}");
+        return $table;
     }
 
     /**

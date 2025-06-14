@@ -37,8 +37,10 @@ class Permission extends SpatiePermission
      */
     public function getTable()
     {
-        $table = $this->schema . '.' . parent::getTable();
-        \Log::info("Tabla con esquema generada en Permission: {$table}");
+        $table = parent::getTable();
+        if (!str_contains($table, $this->schema . '.')) {
+            $table = $this->schema . '.' . $table;
+        }
         return $table;
     }
 

@@ -20,9 +20,7 @@ class UserController extends Controller
     {
         Gate::authorize("viewAny",User::class);
         $search = $request->get("search");
-
         $users = User::where(DB::raw("users.name || ' ' || COALESCE(users.surname,'') || ' ' || users.email || ' ' || COALESCE(users.phone,'')"),"ilike","%".$search."%")->orderBy("id","desc")->get();
-
         return response()->json([
             "users" => $users->map(function($user) {
                 return [
