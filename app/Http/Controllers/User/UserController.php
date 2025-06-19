@@ -97,8 +97,9 @@ class UserController extends Controller
             $request->request->add(["password" => bcrypt($request->password)]);
         }
         $user = User::create($request->all());
-        $role = Role::findOrFail($request->role_id);
+        $role = Role::from($this->schema . '.roles')->findOrFail($request->role_id);
         $user->assignRole($role);
+        //TODO: Persistir en model_has_permissions
 
         return response()->json([
             "message" => 200,
@@ -141,9 +142,6 @@ class UserController extends Controller
     public function update(Request $request, string $id)
     {
         Gate::authorize("update",User::class);
-        // laravest@gmail.com
-        // Jaico Mendoza
-        // Jose
         $is_user_exists = User::where("email",$request->email)->where("id","<>",$id)->first();//
         if($is_user_exists){
             return response()->json([
@@ -163,13 +161,13 @@ class UserController extends Controller
         if($request->password){
             $request->request->add(["password" => bcrypt($request->password)]);
         }
+        $roleUser = $user->role_id;
         $user->update($request->all());
-        // CONTADOR -> ADMINISTRADOR DE CUENTA
-        if($request->role_id != $user->role_id){
-            $role_old =  Role::findOrFail($user->role_id);
+        if($request->role_id != $roleUser){
+            $role_old =  Role::from($this->schema . '.roles')->findOrFail($user->role_id);
             $user->removeRole($role_old);
 
-            $role_new = Role::findOrFail($request->role_id);
+            $role_new = Role::from($this->schema . '.roles')->findOrFail($request->role_id);
             $user->assignRole($role_new);
         }
 
