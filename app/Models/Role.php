@@ -41,7 +41,6 @@ class Role extends SpatieRole
         if (!str_contains($table, $this->schema . '.')) {
             $table = $this->schema . '.' . $table;
         }
-        \Log::info("Tabla con esquema generada en Role: {$table}");
         return $table;
     }
 

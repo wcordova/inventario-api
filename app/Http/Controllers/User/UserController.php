@@ -13,6 +13,13 @@ use Illuminate\Support\Facades\Storage;
 
 class UserController extends Controller
 {
+    protected $schema;
+
+    public function __construct()
+    {
+        $this->schema = request()->tenant ?? 'public';
+    }
+
     /**
      * Display a listing of the resource.
      */
@@ -51,7 +58,7 @@ class UserController extends Controller
 
     public function config(){
         $sucursales = Sucursale::all();
-        $roles = Role::all();
+        $roles = Role::from($this->schema . '.roles')->get();
 
         return response()->json([
             "sucursales" => $sucursales->map(function($sucursal) {

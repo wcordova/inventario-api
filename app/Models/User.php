@@ -49,7 +49,11 @@ class User extends Authenticatable implements JWTSubject
      */
     public function getTable()
     {
-        return $this->schema . '.' . $this->table;
+        $table = parent::getTable();
+        if (!str_contains($table, $this->schema . '.')) {
+            $table = $this->schema . '.' . $table;
+        }
+        return $table;
     }
 
     /**
@@ -119,7 +123,8 @@ class User extends Authenticatable implements JWTSubject
 
     public function role()
     {
-        return $this->belongsTo(Role::class)->from($this->schema . '.roles');
+        return $this->belongsTo(Role::class, 'role_id')
+                    ->from($this->schema . '.roles');
     }
 
     public function sucursale(){
