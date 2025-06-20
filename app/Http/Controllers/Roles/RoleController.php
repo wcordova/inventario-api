@@ -6,26 +6,37 @@ use Illuminate\Http\Request;
 use Spatie\Permission\Models\Role;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Gate;
+use App\Policies\RolePolicy;
 
 class RoleController extends Controller
 {
+    protected $schema;
+
+    public function __construct()
+    {
+        $this->schema = request()->tenant ?? 'public';
+        Gate::policy(Role::class, RolePolicy::class);
+    }
+
     /**
      * Display a listing of the resource.
      */
     public function index(Request $request)
     {
-        Gate::authorize('viewAny',Role::class);
+        Gate::authorize('viewAny', Role::class);
         $search = $request->get("search");
-        //
-        $roles = Role::where("name","ilike","%".$search."%")->orderBy("id","desc")->get();
+        $roles = Role::from($this->schema . '.roles')
+            ->where("name", "ilike", "%" . $search . "%")
+            ->orderBy("id", "desc")
+            ->get();
 
         return response()->json([
-            "roles" => $roles->map(function($role) {
+            "roles" => $roles->map(function ($role) {
                 return [
                     "id" => $role->id,
                     "name" => $role->name,
                     "created_at" => $role->created_at->format("Y/m/d h:i:s"),
-                    "permissions" => $role->permissions->map(function($permission) {
+                    "permissions" => $role->permissions->map(function ($permission) {
                         return [
                             "id" => $permission->id,
                             "name" => $permission->name,

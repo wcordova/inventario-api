@@ -90,17 +90,4 @@ class Permission extends SpatiePermission
     {
         return $this->schema;
     }
-
-    /**
-     * Boot the model.
-     */
-    protected static function boot()
-    {
-        parent::boot();
-
-        static::addGlobalScope('tenant', function (Builder $builder) {
-            $schema = request()->tenant ?? 'public';
-            $builder->from($schema . '.permissions');
-        });
-    }
-} 
+}

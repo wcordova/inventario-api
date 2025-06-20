@@ -37,7 +37,11 @@ class RoleHasPermission extends SpatieRoleHasPermission
      */
     public function getTable()
     {
-        return $this->table ?? 'role_has_permissions';
+        $table = parent::getTable();
+        if (!str_contains($table, $this->schema . '.')) {
+            $table = $this->schema . '.' . $table;
+        }
+        return $table;
     }
 
     /**
@@ -62,5 +66,15 @@ class RoleHasPermission extends SpatieRoleHasPermission
             'permission_id',
             'id'
         );
+    }
+
+    /**
+     * Get the schema associated with the model.
+     *
+     * @return string
+     */
+    public function getSchema()
+    {
+        return $this->schema;
     }
 } 

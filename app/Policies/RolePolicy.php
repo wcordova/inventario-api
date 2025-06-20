@@ -13,6 +13,7 @@ class RolePolicy
      */
     public function viewAny(User $user): bool
     {
+        \Log::info('authorize: '. $user);       
         if($user->can("list_role")){
             return true;
         }
