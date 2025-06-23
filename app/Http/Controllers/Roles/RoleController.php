@@ -65,7 +65,6 @@ class RoleController extends Controller
         $exist_role = Role::from($this->schema . '.roles')
             ->where("name", $request->name)
             ->first();
-        \Log::info("existe role: { $exist_role }");
         if ($exist_role) {
             return response()->json([
                 "message" => 403,
@@ -73,7 +72,6 @@ class RoleController extends Controller
             ]);
         }
 
-        \Log::info("crear role init");
         // Crear el rol en el esquema correcto usando DB::table
         $roleId = \DB::table($this->schema . '.roles')->insertGetId([
             "name" => $request->name,
@@ -82,7 +80,6 @@ class RoleController extends Controller
         ]);
 
         $role = Role::from($this->schema . '.roles')->find($roleId);
-        \Log::info("crear role submit");
 
         $permissions = $request->permissions;
         foreach ($permissions as $permission) {
@@ -168,10 +165,12 @@ class RoleController extends Controller
         $role = Role::from($this->schema . '.roles')->findOrFail($id);
 
         // Actualizar el rol
-        $role->update([
-            "name" => $request->name,
-            "updated_at" => now(),
-        ]);
+        \DB::table($this->schema . '.roles')
+            ->where('id', $role->id)
+            ->update([
+                "name" => $request->name,
+                "updated_at" => now(),
+            ]);
 
         // Sincronizar permisos usando el esquema correcto
         \DB::table($this->schema . '.role_has_permissions')
