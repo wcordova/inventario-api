@@ -63,9 +63,13 @@ class Role extends SpatieRole
      */
     public function permissions(): BelongsToMany
     {
+        \Log::info("Esquema actual: {$this->schema}");
+        $pivotTable = $this->getPivotTable('role_has_permissions');
+        \Log::info("Tabla pivote generada: {$pivotTable}");
+
         return $this->belongsToMany(
             Permission::class,
-            $this->getPivotTable('role_has_permissions'),
+            $pivotTable,
             'role_id',
             'permission_id'
         );
@@ -81,4 +85,14 @@ class Role extends SpatieRole
         return $this->schema;
     }
 
+    // Deshabilitar la eliminación automática de relaciones
+    public static function boot()
+    {
+        parent::boot();
+
+        static::deleting(function ($role) {
+            // No hacer nada aquí, manejaremos la eliminación manualmente
+            return false;
+        });
+    }
 } 

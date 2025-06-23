@@ -27,24 +27,30 @@ class RoleController extends Controller
         $search = $request->get("search");
         $roles = Role::from($this->schema . '.roles')
             ->where("name", "ilike", "%" . $search . "%")
-            ->orderBy("id", "desc")
+            //->orderBy("id", "desc")
             ->get();
+        $rolesWithPermissions = $roles->map(function ($role) {
+            $permissions = \DB::table($this->schema . '.role_has_permissions')
+                ->join($this->schema . '.permissions', 'role_has_permissions.permission_id', '=', 'permissions.id')
+                ->where('role_has_permissions.role_id', $role->id)
+                ->select('permissions.id', 'permissions.name')
+                ->get();
+            return [
+                "id" => $role->id,
+                "name" => $role->name,
+                "created_at" => $role->created_at->format("Y/m/d h:i:s"),
+                "permissions" => $permissions->map(function ($permission) {
+                    return [
+                        "id" => $permission->id,
+                        "name" => $permission->name,
+                    ];
+                }),
+                "permissions_pluck" => $permissions->pluck("name"),
+            ];
+        });
 
         return response()->json([
-            "roles" => $roles->map(function ($role) {
-                return [
-                    "id" => $role->id,
-                    "name" => $role->name,
-                    "created_at" => $role->created_at->format("Y/m/d h:i:s"),
-                    "permissions" => $role->permissions->map(function ($permission) {
-                        return [
-                            "id" => $permission->id,
-                            "name" => $permission->name,
-                        ];
-                    }),
-                    "permissions_pluck" => $role->permissions->pluck("name"),
-                ];
-            })
+            "roles" => $rolesWithPermissions
         ]);
     }
 
@@ -53,39 +59,80 @@ class RoleController extends Controller
      */
     public function store(Request $request)
     {
-        Gate::authorize('create',Role::class);
-        //
-        $exist_role = Role::where("name",$request->name)->first();
-
-        if($exist_role){
+        Gate::authorize('create', Role::class);
+        
+        // Verificar si el rol ya existe en el esquema correcto
+        $exist_role = Role::from($this->schema . '.roles')
+            ->where("name", $request->name)
+            ->first();
+        \Log::info("existe role: { $exist_role }");
+        if ($exist_role) {
             return response()->json([
                 "message" => 403,
                 "message_text" => "EL NOMBRE DEL ROL YA EXISTE, INTENTE UNO NUEVO"
             ]);
         }
 
-        $role = Role::create([
+        \Log::info("crear role init");
+        // Crear el rol en el esquema correcto usando DB::table
+        $roleId = \DB::table($this->schema . '.roles')->insertGetId([
             "name" => $request->name,
-            "guard_name" => "api"
+            "guard_name" => "api",
+            "created_at" => now(),            
         ]);
+
+        $role = Role::from($this->schema . '.roles')->find($roleId);
+        \Log::info("crear role submit");
+
         $permissions = $request->permissions;
-        // Enlazar con los permisos que tenga
-        foreach ($permissions as $key => $permission) {
-            $role->givePermissionTo($permission);
+        foreach ($permissions as $permission) {
+            // Asegurar de que $permission sea el ID del permiso (entero)
+            if (is_numeric($permission)) {
+                $permissionId = (int) $permission;
+            } else {
+                // Si $permission es un string (nombre del permiso), busca su ID
+                $permissionId = \DB::table($this->schema . '.permissions')
+                    ->where('name', $permission)
+                    ->value('id');
+            }
+
+            if ($permissionId) {
+                // Verificar si la combinación (role_id, permission_id) ya existe
+                $exists = \DB::table($this->schema . '.role_has_permissions')
+                    ->where('role_id', $role->id)
+                    ->where('permission_id', $permissionId)
+                    ->exists();
+
+                if (!$exists) {
+                    \DB::table($this->schema . '.role_has_permissions')->insert([
+                        'role_id' => $role->id,
+                        'permission_id' => $permissionId
+                    ]);
+                }
+            }
         }
+
         return response()->json([
             "message" => 200,
             "role" => [
                 "id" => $role->id,
                 "name" => $role->name,
                 "created_at" => $role->created_at->format("Y/m/d h:i:s"),
-                "permissions" => $role->permissions->map(function($permission) {
-                    return [
-                        "id" => $permission->id,
-                        "name" => $permission->name,
-                    ];
-                }),
-                "permissions_pluck" => $role->permissions->pluck("name"),
+                "permissions" => \DB::table($this->schema . '.role_has_permissions')
+                    ->join($this->schema . '.permissions', 'role_has_permissions.permission_id', '=', 'permissions.id')
+                    ->where('role_has_permissions.role_id', $role->id)
+                    ->select('permissions.id', 'permissions.name')
+                    ->get()
+                    ->map(function ($permission) {
+                        return [
+                            "id" => $permission->id,
+                            "name" => $permission->name,
+                        ];
+                    }),
+                "permissions_pluck" => \DB::table($this->schema . '.role_has_permissions')
+                    ->join($this->schema . '.permissions', 'role_has_permissions.permission_id', '=', 'permissions.id')
+                    ->where('role_has_permissions.role_id', $role->id)
+                    ->pluck('permissions.name'),
             ],
         ]);
     }
@@ -103,40 +150,84 @@ class RoleController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        Gate::authorize('update',Role::class);
-         //
-         $exist_role = Role::where("name",$request->name)->where("id","<>",$id)->first();
+        Gate::authorize('update', Role::class);
 
-         if($exist_role){
-             return response()->json([
-                 "message" => 403,
-                 "message_text" => "EL NOMBRE DEL ROL YA EXISTE, INTENTE UNO NUEVO"
-             ]);
-         }
+        // Verificar si el rol ya existe en el esquema correcto
+        $exist_role = Role::from($this->schema . '.roles')
+            ->where("name", $request->name)
+            ->where("id", "<>", $id)
+            ->first();
+
+        if ($exist_role) {
+            return response()->json([
+                "message" => 403,
+                "message_text" => "EL NOMBRE DEL ROL YA EXISTE, INTENTE UNO NUEVO"
+            ]);
+        }
  
-         $role = Role::findOrFail($id);
+        $role = Role::from($this->schema . '.roles')->findOrFail($id);
 
-         $role->update([
-            "name" => $request->name
-         ]);
-         $permissions = $request->permissions;
-         // Enlazar con los permisos que tenga
-         $role->syncPermissions($permissions);
-         return response()->json([
-             "message" => 200,
-             "role" => [
+        // Actualizar el rol
+        $role->update([
+            "name" => $request->name,
+            "updated_at" => now(),
+        ]);
+
+        // Sincronizar permisos usando el esquema correcto
+        \DB::table($this->schema . '.role_has_permissions')
+            ->where('role_id', $role->id)
+            ->delete();
+
+        foreach ($request->permissions as $permission) {
+            // Asegurar de que $permission sea el ID del permiso (entero)
+            if (is_numeric($permission)) {
+                $permissionId = (int) $permission;
+            } else {
+                // Si $permission es un string (nombre del permiso), busca su ID
+                $permissionId = \DB::table($this->schema . '.permissions')
+                    ->where('name', $permission)
+                    ->value('id');
+            }
+
+            if ($permissionId) {
+                // Verificar si la combinación (role_id, permission_id) ya existe
+                $exists = \DB::table($this->schema . '.role_has_permissions')
+                    ->where('role_id', $role->id)
+                    ->where('permission_id', $permissionId)
+                    ->exists();
+
+                if (!$exists) {
+                    \DB::table($this->schema . '.role_has_permissions')->insert([
+                        'role_id' => $role->id,
+                        'permission_id' => $permissionId
+                    ]);
+                }
+            }
+        }
+
+        return response()->json([
+            "message" => 200,
+            "role" => [
                 "id" => $role->id,
                 "name" => $role->name,
                 "created_at" => $role->created_at->format("Y/m/d h:i:s"),
-                "permissions" => $role->permissions->map(function($permission) {
-                    return [
-                        "id" => $permission->id,
-                        "name" => $permission->name,
-                    ];
-                }),
-                "permissions_pluck" => $role->permissions->pluck("name"),
+                "permissions" => \DB::table($this->schema . '.role_has_permissions')
+                    ->join($this->schema . '.permissions', 'role_has_permissions.permission_id', '=', 'permissions.id')
+                    ->where('role_has_permissions.role_id', $role->id)
+                    ->select('permissions.id', 'permissions.name')
+                    ->get()
+                    ->map(function ($permission) {
+                        return [
+                            "id" => $permission->id,
+                            "name" => $permission->name,
+                        ];
+                    }),
+                "permissions_pluck" => \DB::table($this->schema . '.role_has_permissions')
+                    ->join($this->schema . '.permissions', 'role_has_permissions.permission_id', '=', 'permissions.id')
+                    ->where('role_has_permissions.role_id', $role->id)
+                    ->pluck('permissions.name'),
             ],
-         ]);
+        ]);
     }
 
     /**
@@ -144,9 +235,18 @@ class RoleController extends Controller
      */
     public function destroy(string $id)
     {
-        Gate::authorize('delete',Role::class);
-        $role = Role::findOrFail($id);
-        $role->delete();
+        Gate::authorize('delete', Role::class);
+
+        // 1. Eliminar las relaciones de permisos
+        \DB::table($this->schema . '.role_has_permissions')
+            ->where('role_id', $id)
+            ->delete();
+
+        // 2. Eliminar el rol
+        \DB::table($this->schema . '.roles')
+            ->where('id', $id)
+            ->delete();
+
         return response()->json([
             "message" => 200,
         ]);
