@@ -131,7 +131,7 @@ class AuthController extends Controller
             $permissions = DB::table($tenantName . '.permissions')
                 ->join($tenantName . '.model_has_permissions', 'permissions.id', '=', 'model_has_permissions.permission_id')
                 ->where('model_has_permissions.model_id', $user->id)
-                ->where('model_has_permissions.model_type', get_class($user))
+                //->where('model_has_permissions.model_type', get_class($user))
                 ->pluck('permissions.name');
 
             Log::info('Permisos del usuario:', ['permissions' => $permissions->toArray(), 'tenant' => $tenantName]);
