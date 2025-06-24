@@ -99,7 +99,19 @@ class UserController extends Controller
         $user = User::create($request->all());
         $role = Role::from($this->schema . '.roles')->findOrFail($request->role_id);
         $user->assignRole($role);
-        //TODO: Persistir en model_has_permissions
+
+        // Persistir permisos en model_has_permissions
+        $permissions = \DB::table($this->schema . '.role_has_permissions')
+            ->where('role_id', $role->id)
+            ->pluck('permission_id');
+
+        foreach ($permissions as $permissionId) {
+            \DB::table($this->schema . '.model_has_permissions')->insert([
+                'permission_id' => $permissionId,
+                'model_type' => 'App\Models\User',
+                'model_id' => $user->id,
+            ]);
+        }
 
         return response()->json([
             "message" => 200,
@@ -169,6 +181,25 @@ class UserController extends Controller
 
             $role_new = Role::from($this->schema . '.roles')->findOrFail($request->role_id);
             $user->assignRole($role_new);
+
+            // Eliminar permisos antiguos en model_has_permissions
+            \DB::table($this->schema . '.model_has_permissions')
+                ->where('model_type', 'App\Models\User')
+                ->where('model_id', $user->id)
+                ->delete();
+
+            // Persistir nuevos permisos en model_has_permissions
+            $permissions = \DB::table($this->schema . '.role_has_permissions')
+                ->where('role_id', $role_new->id)
+                ->pluck('permission_id');
+
+            foreach ($permissions as $permissionId) {
+                \DB::table($this->schema . '.model_has_permissions')->insert([
+                    'permission_id' => $permissionId,
+                    'model_type' => 'App\Models\User',
+                    'model_id' => $user->id,
+                ]);
+            }
         }
 
         return response()->json([
