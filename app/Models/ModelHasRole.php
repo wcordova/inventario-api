@@ -35,7 +35,11 @@ class ModelHasRole extends SpatieModelHasRole
      */
     public function getTable()
     {
-        return $this->table ?? 'model_has_roles';
+        $table = parent::getTable();
+        if (!str_contains($table, $this->schema . '.')) {
+            $table = $this->schema . '.' . $table;
+        }
+        return $table;
     }
 
     /**

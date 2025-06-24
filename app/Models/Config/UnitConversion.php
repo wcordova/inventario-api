@@ -33,7 +33,11 @@ class UnitConversion extends Model
      */
     public function getTable()
     {
-        return $this->schema . '.' . $this->table;
+        $table = parent::getTable();
+        if (!str_contains($table, $this->schema . '.')) {
+            $table = $this->schema . '.' . $table;
+        }
+        return $table;
     }
 
     /**

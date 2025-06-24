@@ -27,7 +27,7 @@ class RoleController extends Controller
         $search = $request->get("search");
         $roles = Role::from($this->schema . '.roles')
             ->where("name", "ilike", "%" . $search . "%")
-            //->orderBy("id", "desc")
+            ->orderBy("id", "desc")
             ->get();
         $rolesWithPermissions = $roles->map(function ($role) {
             $permissions = \DB::table($this->schema . '.role_has_permissions')

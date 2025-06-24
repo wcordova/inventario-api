@@ -34,6 +34,10 @@ class ModelHasPermission extends SpatieModelHasPermission
      */
     public function getTable()
     {
-        return $this->schema . '.' . ($this->table ?? 'model_has_permissions');
+        $table = parent::getTable();
+        if (!str_contains($table, $this->schema . '.')) {
+            $table = $this->schema . '.' . $table;
+        }
+        return $table;
     }
 } 
