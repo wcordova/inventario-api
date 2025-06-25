@@ -13,6 +13,13 @@ use Illuminate\Support\Facades\Storage;
 
 class UserController extends Controller
 {
+    protected $schema;
+
+    public function __construct()
+    {
+        $this->schema = request()->tenant ?? 'public';
+    }
+
     /**
      * Display a listing of the resource.
      */
@@ -20,9 +27,7 @@ class UserController extends Controller
     {
         Gate::authorize("viewAny",User::class);
         $search = $request->get("search");
-
         $users = User::where(DB::raw("users.name || ' ' || COALESCE(users.surname,'') || ' ' || users.email || ' ' || COALESCE(users.phone,'')"),"ilike","%".$search."%")->orderBy("id","desc")->get();
-
         return response()->json([
             "users" => $users->map(function($user) {
                 return [
@@ -53,7 +58,7 @@ class UserController extends Controller
 
     public function config(){
         $sucursales = Sucursale::all();
-        $roles = Role::all();
+        $roles = Role::from($this->schema . '.roles')->get();
 
         return response()->json([
             "sucursales" => $sucursales->map(function($sucursal) {
@@ -92,8 +97,21 @@ class UserController extends Controller
             $request->request->add(["password" => bcrypt($request->password)]);
         }
         $user = User::create($request->all());
-        $role = Role::findOrFail($request->role_id);
+        $role = Role::from($this->schema . '.roles')->findOrFail($request->role_id);
         $user->assignRole($role);
+
+        // Persistir permisos en model_has_permissions
+        $permissions = \DB::table($this->schema . '.role_has_permissions')
+            ->where('role_id', $role->id)
+            ->pluck('permission_id');
+
+        foreach ($permissions as $permissionId) {
+            \DB::table($this->schema . '.model_has_permissions')->insert([
+                'permission_id' => $permissionId,
+                'model_type' => 'App\Models\User',
+                'model_id' => $user->id,
+            ]);
+        }
 
         return response()->json([
             "message" => 200,
@@ -136,9 +154,6 @@ class UserController extends Controller
     public function update(Request $request, string $id)
     {
         Gate::authorize("update",User::class);
-        // laravest@gmail.com
-        // Jaico Mendoza
-        // Jose
         $is_user_exists = User::where("email",$request->email)->where("id","<>",$id)->first();//
         if($is_user_exists){
             return response()->json([
@@ -158,14 +173,33 @@ class UserController extends Controller
         if($request->password){
             $request->request->add(["password" => bcrypt($request->password)]);
         }
+        $roleUser = $user->role_id;
         $user->update($request->all());
-        // CONTADOR -> ADMINISTRADOR DE CUENTA
-        if($request->role_id != $user->role_id){
-            $role_old =  Role::findOrFail($user->role_id);
+        if($request->role_id != $roleUser){
+            $role_old =  Role::from($this->schema . '.roles')->findOrFail($user->role_id);
             $user->removeRole($role_old);
 
-            $role_new = Role::findOrFail($request->role_id);
+            $role_new = Role::from($this->schema . '.roles')->findOrFail($request->role_id);
             $user->assignRole($role_new);
+
+            // Eliminar permisos antiguos en model_has_permissions
+            \DB::table($this->schema . '.model_has_permissions')
+                ->where('model_type', 'App\Models\User')
+                ->where('model_id', $user->id)
+                ->delete();
+
+            // Persistir nuevos permisos en model_has_permissions
+            $permissions = \DB::table($this->schema . '.role_has_permissions')
+                ->where('role_id', $role_new->id)
+                ->pluck('permission_id');
+
+            foreach ($permissions as $permissionId) {
+                \DB::table($this->schema . '.model_has_permissions')->insert([
+                    'permission_id' => $permissionId,
+                    'model_type' => 'App\Models\User',
+                    'model_id' => $user->id,
+                ]);
+            }
         }
 
         return response()->json([
