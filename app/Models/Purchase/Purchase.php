@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Config\Provider;
 use App\Models\Config\Sucursale;
 use App\Models\Config\Warehouse;
+use App\Traits\HasTenantSchema;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Purchase extends Model
 {
     use SoftDeletes;
+    use HasTenantSchema;
+
     protected $fillable = [
         "warehouse_id",
         "user_id",
@@ -28,6 +31,43 @@ class Purchase extends Model
         "igv",
         "description"
     ];
+
+    protected $table = 'purchases';
+
+    /**
+     * Create a new model instance.
+     *
+     * @return void
+     */
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+        $this->schema = request()->tenant ?? 'public';
+    }
+
+    /**
+     * Get the table associated with the model.
+     *
+     * @return string
+     */
+    public function getTable()
+    {
+        $table = parent::getTable();
+        if (!str_contains($table, $this->schema . '.')) {
+            $table = $this->schema . '.' . $table;
+        }
+        return $table;
+    }
+
+    /**
+     * Get the schema associated with the model.
+     *
+     * @return string
+     */
+    public function getSchema()
+    {
+        return $this->schema;
+    }
 
     public function setCreatedAtAttribute($value)
     {

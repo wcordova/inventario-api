@@ -1,7 +1,6 @@
-CREATE OR REPLACE PROCEDURE public.create_tenant_schema(
-	IN tenant_name character varying,
-    IN tenant_nit character varying,
-    IN tenant_direccion character varying)
+-- DROP PROCEDURE public.create_tenant_schema(varchar, varchar, varchar);
+
+CREATE OR REPLACE PROCEDURE public.create_tenant_schema(IN tenant_name character varying, IN tenant_nit character varying, IN tenant_direccion character varying)
  LANGUAGE plpgsql
 AS $procedure$
 BEGIN
@@ -43,7 +42,7 @@ BEGIN
 		    role_id bigint DEFAULT 1 NOT NULL,
 		    surname character varying(255),
 		    avatar character varying(255),
-		    sucursale_id bigint DEFAULT 1 NOT NULL,
+		    sucursal_id bigint DEFAULT 1,
 		    phone character varying(50),
 		    type_document character varying(50),
 		    n_document character varying(50),
@@ -339,7 +338,7 @@ BEGIN
 	', tenant_name);
 	
 	-- Crear secuencia para units
-	EXECUTE format('CREATE SEQUENCE %I.units_id_seq START 1 INCREMENT 1 NO MINVALUE NO MAXVALUE CACHE 1;', tenant_name);
+	EXECUTE format('CREATE SEQUENCE %I.units_id_seq START 5 INCREMENT 1 NO MINVALUE NO MAXVALUE CACHE 1;', tenant_name);
 
 	-- Crear tabla units
 	EXECUTE format($f$
@@ -421,7 +420,7 @@ BEGIN
 	    CREATE TABLE %I.product_categories (
 	        id BIGINT PRIMARY KEY DEFAULT nextval('%I.product_categories_id_seq'),
 	        title VARCHAR(250) NOT NULL,
-	        imagen VARCHAR(250) NOT NULL,
+	        imagen VARCHAR(250),
 	        state SMALLINT DEFAULT 1 NOT NULL CHECK (state BETWEEN 0 AND 2), -- 0=Inactivo, 1=Activo, 2=Archivado (ejemplo)
 	        created_at TIMESTAMP,
 	        updated_at TIMESTAMP,
@@ -1081,6 +1080,13 @@ BEGIN
 	        updated_at TIMESTAMP
 	    )
 	$f$, tenant_name, tenant_name);	
+
+	--INSERT usuario
+	EXECUTE format($f$
+	    INSERT INTO %1$I.users (id, "name", email, email_verified_at, "password", remember_token, created_at, updated_at, role_id, avatar, sucursale_id, phone, type_document, n_document, deleted_at, state, gender)
+	    VALUES
+	        (1, 'Test User', 'wcordova007@gmail.com', CURRENT_TIMESTAMP, '$2y$12$EwBV9VhTzdDkVWHxLI4y3.AcRGAxSo4abkzLBtjlg3iIW3g5Kcc0m', 'PeHLJ8uezu', CURRENT_TIMESTAMP, null, 1, NULL, 1, NULL, NULL, NULL, NULL, 1, NULL)
+	$f$, tenant_name);
 
 	--INSERT roles
 	EXECUTE format($f$

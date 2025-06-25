@@ -12,6 +12,7 @@ class UserPolicy
      */
     public function viewAny(User $user): bool
     {
+        \Log::info('authorize: '. $user);   
         if($user->can("list_user")){
             return true;
         }
