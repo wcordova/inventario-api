@@ -1,44 +1,66 @@
--- DROP PROCEDURE public.create_tenant_schema(varchar);
+-- DROP PROCEDURE public.create_tenant_schema(varchar, varchar, varchar);
 
-CREATE OR REPLACE PROCEDURE public.create_tenant_schema(IN tenant_name character varying)
+CREATE OR REPLACE PROCEDURE public.create_tenant_schema(IN tenant_name character varying, IN tenant_nit character varying, IN tenant_direccion character varying)
  LANGUAGE plpgsql
 AS $procedure$
 BEGIN
 
-	-- Crear el esquema del tenant si no existe
+	-- INSERT new TENANT
+	INSERT INTO public.tenants (
+	        id,
+	        "name",
+	        created_at,
+	        subdomain,
+	        nit,
+	        direccion,
+	        state
+	    )
+	    VALUES (
+	        nextval('tenants_id_seq'::regclass),
+	        tenant_name,
+	        CURRENT_TIMESTAMP,
+	        tenant_name,
+	        tenant_nit,
+	        tenant_direccion,
+	        1
+	    );
+
 	EXECUTE format('CREATE SCHEMA IF NOT EXISTS %I', tenant_name);
 	
-	-- 1. Primero crear la secuencia
 	EXECUTE format('CREATE SEQUENCE %I.users_id_seq START 1;', tenant_name);
 	
-	-- 2. Luego crear la tabla que usa la secuencia
 	EXECUTE format($f$
 	    CREATE TABLE %I.users (
-	        id BIGINT PRIMARY KEY DEFAULT nextval('%I.users_id_seq'),
-	        name VARCHAR(255) NOT NULL,
-	        email VARCHAR(255) NOT NULL,
-	        email_verified_at TIMESTAMP WITHOUT TIME ZONE,
-	        password VARCHAR(255) NOT NULL,
-	        remember_token VARCHAR(100),
-	        created_at TIMESTAMP WITHOUT TIME ZONE,
-	        updated_at TIMESTAMP WITHOUT TIME ZONE,
-	        deleted_at TIMESTAMP WITHOUT TIME ZONE,
+			id bigint PRIMARY KEY DEFAULT nextval('%I.users_id_seq'),
+		    name character varying(255) NOT NULL,
+		    email character varying(255) NOT NULL,
+		    email_verified_at timestamp(0) without time zone,
+		    password character varying(255) NOT NULL,
+		    remember_token character varying(100),
+		    created_at timestamp(0) without time zone,
+		    updated_at timestamp(0) without time zone,
+		    role_id bigint DEFAULT 1 NOT NULL,
+		    surname character varying(255),
+		    avatar character varying(255),
+		    sucursal_id bigint DEFAULT 1,
+		    phone character varying(50),
+		    type_document character varying(50),
+		    n_document character varying(50),
+		    deleted_at timestamp without time zone,
+		    state smallint DEFAULT 1,
+		    gender character varying(5),
 	        
 	        CONSTRAINT uq_%I_users_email UNIQUE (email)
 	    );
 	$f$, tenant_name, tenant_name, tenant_name);
 	
-	-- Índices para rendimiento
 	EXECUTE format('CREATE INDEX idx_%I_users_email ON %I.users(email);', tenant_name, tenant_name);
 	EXECUTE format('CREATE INDEX idx_%I_users_created_at ON %I.users(created_at);', tenant_name, tenant_name);
 	
-	-- Comentarios explicativos
 	EXECUTE format('COMMENT ON TABLE %I.users IS ''System users with authentication and audit tracking'';', tenant_name);
 	EXECUTE format('COMMENT ON COLUMN %I.users.email_verified_at IS ''Timestamp when the user verified their email'';', tenant_name);
 	EXECUTE format('COMMENT ON COLUMN %I.users.remember_token IS ''Token used for remember-me login functionality'';', tenant_name);
-	
 		
-	-- Crear secuencia para roles
 	EXECUTE format('CREATE SEQUENCE %I.roles_id_seq START 1 INCREMENT 1 NO MINVALUE NO MAXVALUE CACHE 1;', tenant_name);
 	
 	-- Crear tabla roles
@@ -316,7 +338,7 @@ BEGIN
 	', tenant_name);
 	
 	-- Crear secuencia para units
-	EXECUTE format('CREATE SEQUENCE %I.units_id_seq START 1 INCREMENT 1 NO MINVALUE NO MAXVALUE CACHE 1;', tenant_name);
+	EXECUTE format('CREATE SEQUENCE %I.units_id_seq START 5 INCREMENT 1 NO MINVALUE NO MAXVALUE CACHE 1;', tenant_name);
 
 	-- Crear tabla units
 	EXECUTE format($f$
@@ -398,7 +420,7 @@ BEGIN
 	    CREATE TABLE %I.product_categories (
 	        id BIGINT PRIMARY KEY DEFAULT nextval('%I.product_categories_id_seq'),
 	        title VARCHAR(250) NOT NULL,
-	        imagen VARCHAR(250) NOT NULL,
+	        imagen VARCHAR(250),
 	        state SMALLINT DEFAULT 1 NOT NULL CHECK (state BETWEEN 0 AND 2), -- 0=Inactivo, 1=Activo, 2=Archivado (ejemplo)
 	        created_at TIMESTAMP,
 	        updated_at TIMESTAMP,
@@ -1058,6 +1080,94 @@ BEGIN
 	        updated_at TIMESTAMP
 	    )
 	$f$, tenant_name, tenant_name);	
+
+	--INSERT usuario
+	EXECUTE format($f$
+	    INSERT INTO %1$I.users (id, "name", email, email_verified_at, "password", remember_token, created_at, updated_at, role_id, avatar, sucursale_id, phone, type_document, n_document, deleted_at, state, gender)
+	    VALUES
+	        (1, 'Test User', 'wcordova007@gmail.com', CURRENT_TIMESTAMP, '$2y$12$EwBV9VhTzdDkVWHxLI4y3.AcRGAxSo4abkzLBtjlg3iIW3g5Kcc0m', 'PeHLJ8uezu', CURRENT_TIMESTAMP, null, 1, NULL, 1, NULL, NULL, NULL, NULL, 1, NULL)
+	$f$, tenant_name);
+
+	--INSERT roles
+	EXECUTE format($f$
+	    INSERT INTO %1$I.roles (id, name, guard_name, created_at, updated_at)
+	    VALUES
+	        (1, 'Super-Admin', 'api', CURRENT_TIMESTAMP, NULL),
+	        (2, 'Administrador de Sucursales', 'api', CURRENT_TIMESTAMP, NULL),
+	        (3, 'Encargado de almacen', 'api', CURRENT_TIMESTAMP, NULL),
+	        (4, 'Contador', 'api', CURRENT_TIMESTAMP, NULL),
+	        (5, 'Encargado de compras', 'api', CURRENT_TIMESTAMP, NULL),
+	        (9, 'Asesor Comercial', 'api', CURRENT_TIMESTAMP, NULL)
+	$f$, tenant_name);
+
+	-- INSERT permissions
+	EXECUTE format($f$
+	    INSERT INTO %1$I.permissions (id, name, guard_name, created_at, updated_at)
+	    VALUES
+	        (1, 'dashboard', 'api', CURRENT_TIMESTAMP, NULL),
+	        (2, 'register_role', 'api', CURRENT_TIMESTAMP, NULL),
+	        (3, 'list_role', 'api', CURRENT_TIMESTAMP, NULL),
+	        (4, 'edit_role', 'api', CURRENT_TIMESTAMP, NULL),
+	        (5, 'delete_role', 'api', CURRENT_TIMESTAMP, NULL),
+	        (6, 'register_user', 'api', CURRENT_TIMESTAMP, NULL),
+	        (7, 'list_user', 'api', CURRENT_TIMESTAMP, NULL),
+	        (8, 'edit_user', 'api', CURRENT_TIMESTAMP, NULL),
+	        (9, 'delete_user', 'api', CURRENT_TIMESTAMP, NULL),
+	        (10, 'settings', 'api', CURRENT_TIMESTAMP, NULL),
+	        (11, 'register_product', 'api', CURRENT_TIMESTAMP, NULL),
+	        (12, 'list_product', 'api', CURRENT_TIMESTAMP, NULL),
+	        (13, 'edit_product', 'api', CURRENT_TIMESTAMP, NULL),
+	        (14, 'delete_product', 'api', CURRENT_TIMESTAMP, NULL),
+	        (15, 'show_inventory_product', 'api', CURRENT_TIMESTAMP, NULL),
+	        (16, 'show_wallet_price_product', 'api', CURRENT_TIMESTAMP, NULL),
+	        (17, 'register_client', 'api', CURRENT_TIMESTAMP, NULL),
+	        (18, 'list_client', 'api', CURRENT_TIMESTAMP, NULL),
+	        (19, 'edit_client', 'api', CURRENT_TIMESTAMP, NULL),
+	        (20, 'delete_client', 'api', CURRENT_TIMESTAMP, NULL),
+	        (21, 'register_sale', 'api', CURRENT_TIMESTAMP, NULL),
+	        (22, 'list_sale', 'api', CURRENT_TIMESTAMP, NULL),
+	        (23, 'edit_sale', 'api', CURRENT_TIMESTAMP, NULL),
+	        (24, 'delete_sale', 'api', CURRENT_TIMESTAMP, NULL),
+	        (25, 'return', 'api', CURRENT_TIMESTAMP, NULL),
+	        (26, 'register_purchase', 'api', CURRENT_TIMESTAMP, NULL),
+	        (27, 'list_purchase', 'api', CURRENT_TIMESTAMP, NULL),
+	        (28, 'edit_purchase', 'api', CURRENT_TIMESTAMP, NULL),
+	        (29, 'delete_purchase', 'api', CURRENT_TIMESTAMP, NULL),
+	        (30, 'register_transport', 'api', CURRENT_TIMESTAMP, NULL),
+	        (31, 'list_transport', 'api', CURRENT_TIMESTAMP, NULL),
+	        (32, 'edit_transport', 'api', CURRENT_TIMESTAMP, NULL),
+	        (33, 'delete_transport', 'api', CURRENT_TIMESTAMP, NULL),
+	        (34, 'conversions', 'api', CURRENT_TIMESTAMP, NULL),
+	        (35, 'kardex', 'api', CURRENT_TIMESTAMP, NULL),
+	        (36, 'profile_user', 'api', CURRENT_TIMESTAMP, NULL)
+	$f$, tenant_name);
+
+	-- INSERT units
+	EXECUTE format($f$
+	    INSERT INTO %1$I.units 
+	        (id, name, description, state, created_at, updated_at, deleted_at)
+	    VALUES
+	        (1, 'Unidad', 'La unidad mas pequeña, unidad suelta', 1, '2025-01-13 21:28:31.000', '2025-01-13 21:28:31.000', NULL),
+	        (2, 'Caja', 'La unidad que puede contener varios productos o unidades', 1, '2025-01-13 21:29:14.000', '2025-01-13 21:51:09.000', NULL),
+	        (3, 'Paquetes', 'Conjunto de artículos o productos empaquetados', 1, '2025-01-14 04:15:46.000', '2025-01-14 04:15:46.000', NULL),
+	        (4, 'Kit', 'Conjunto de artículos o elementos que se agrupan', 1, '2025-01-14 04:16:06.000', '2025-01-14 04:16:06.000', NULL)
+	$f$, tenant_name);
+
+	-- Insertar relaciones rol-modelo en el esquema del tenant
+	EXECUTE format($f$
+	    INSERT INTO %1$I.model_has_roles 
+	        (role_id, model_type, model_id)
+	    VALUES
+	        (1, 'App\\Models\\User', 1),
+	        (4, 'App\\Models\\User', 4),
+	        (3, 'App\\Models\\User', 5),
+	        (5, 'App\\Models\\User', 6),
+	        (9, 'App\\Models\\User', 7),
+	        (9, 'App\\Models\\User', 8),
+	        (9, 'App\\Models\\User', 9),
+	        (9, 'App\\Models\\User', 10)
+	$f$, tenant_name);
+
 
 END;
 $procedure$

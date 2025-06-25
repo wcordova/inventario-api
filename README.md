@@ -69,3 +69,8 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 ```sh
 php artisan serve
 ```
+
+## Documentación
+
+- [Configuracion Proyecto](docs/init.md)
+- [Programación de tareas](docs/scheduler.md)
