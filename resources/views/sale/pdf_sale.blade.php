@@ -481,7 +481,7 @@
                 <td style="padding: 0 !important;border-bottom:none;">
                     <img
                         style="height: 75px;background:black;"
-                        src="{{ public_path('laravest.png') }}"
+                        src="{{ public_path('devcreative.png') }}"
                     >
                 </td>
                 
@@ -490,12 +490,10 @@
                     <br>
                     <img
                         style="width:130px;background:black;"
-                        src="{{ public_path('laravest.png') }}"
+                        src="{{ public_path('devcreative.png') }}"
                     >
                     <br>
-                    <small>https://www.laravest.com/</small>
-                    <br>
-                    <small>echodeveloper960@gmail.com</small>
+                    <small>wacordovz@gmail.com</small>
                 </td>
             </tr>
         </tbody>
@@ -569,8 +567,8 @@
                     Categoria: {{$sale_detail->product->product_categorie->title}}<br>
                     Descripción: {{$sale_detail->description}}
                 </td>
-                <td class="right">{{$sale_detail->subtotal}} PEN</td>
-                <td class="bold">{{$sale_detail->total}} PEN</td>
+                <td class="right">{{$sale_detail->subtotal}} GTQ</td>
+                <td class="bold">{{$sale_detail->total}} GTQ</td>
             </tr>
         @endforeach
     </tbody>
@@ -591,7 +589,7 @@
             <div>
                 METODO DE PAGO: <strong> 
                     @if ($sale->first_payment)
-                        {{$sale->first_payment->method_payment}}  {{$sale->first_payment->amount}} PEN 
+                        {{$sale->first_payment->method_payment}}  {{$sale->first_payment->amount}} GTQ 
                     @endif
                 </strong>
             </div>
@@ -600,15 +598,15 @@
 
         <td class="payment-info">
             <div class="large total">
-                TOTAL: {{$sale->total}} PEN
+                TOTAL: {{$sale->total}} GTQ
                 <br>
-                DESCUENTO: - {{$sale->discount}} PEN
+                DESCUENTO: - {{$sale->discount}} GTQ
             </div>
             <div>
-              ADELANTADO: <strong>{{$sale->paid_out}} PEN</strong>
+              ADELANTADO: <strong>{{$sale->paid_out}} GTQ</strong>
             </div>
             <div>
-              SALDO: <strong>{{$sale->debt}} PEN</strong>
+              SALDO: <strong>{{$sale->debt}} GTQ</strong>
             </div>
         </td>
     </tbody>

@@ -715,8 +715,8 @@ BEGIN
 	        subtotal DOUBLE PRECISION DEFAULT 0 NOT NULL CHECK (subtotal >= 0),
 	        total DOUBLE PRECISION DEFAULT 0 NOT NULL CHECK (total >= 0),
 	        igv DOUBLE PRECISION NOT NULL CHECK (igv >= 0),
-	        state_sale SMALLINT DEFAULT 1 NOT NULL CHECK (state_sale IN (0, 1)),
-	        state_payment SMALLINT DEFAULT 1 NOT NULL CHECK (state_payment IN (0, 1)),
+	        state_sale SMALLINT DEFAULT 1 NOT NULL CHECK (state_sale IN (0, 1, 2, 3, 4)),
+	        state_payment SMALLINT DEFAULT 1 NOT NULL CHECK (state_payment IN (0, 1, 2, 3, 4)),
 	        debt DOUBLE PRECISION DEFAULT 0 NOT NULL CHECK (debt >= 0),
 	        paid_out DOUBLE PRECISION DEFAULT 0 NOT NULL CHECK (paid_out >= 0),
 	        date_validation TIMESTAMP,
@@ -725,7 +725,7 @@ BEGIN
 	        created_at TIMESTAMP,
 	        updated_at TIMESTAMP,
 	        deleted_at TIMESTAMP,
-	        state_entrega SMALLINT DEFAULT 1 NOT NULL CHECK (state_entrega IN (0, 1)),
+	        state_entrega SMALLINT DEFAULT 1 NOT NULL CHECK (state_entrega IN (0, 1, 2, 3, 4)),
 	        discount DOUBLE PRECISION DEFAULT 0 CHECK (discount >= 0)
 	    )
 	$f$, tenant_name, tenant_name);
@@ -774,7 +774,7 @@ BEGIN
 	        created_at TIMESTAMP,
 	        updated_at TIMESTAMP,
 	        deleted_at TIMESTAMP,
-	        state_attention SMALLINT DEFAULT 1 NOT NULL CHECK (state_attention IN (0, 1)),
+	        state_attention SMALLINT DEFAULT 1 NOT NULL CHECK (state_attention IN (0, 1, 2, 3, 4)),
 	        quantity_pending DOUBLE PRECISION DEFAULT 0 NOT NULL CHECK (quantity_pending >= 0)
 	    )
 	$f$, tenant_name, tenant_name);
