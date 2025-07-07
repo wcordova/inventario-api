@@ -495,7 +495,7 @@ table tr td:last-child {
             <div class="logo-container">
               <img
                 style="height: 75px;background:black;"
-                src="{{ public_path('laravest.png') }}"
+                src="{{ public_path('devcreative.png') }}"
               >
             </div>
         </td>
@@ -627,9 +627,9 @@ table tr td:last-child {
                 <td>{{$key + 1}}</td>
                 <td> {{$purchase_detail->product->title}} </td>
                 <td> {{$purchase_detail->unit->name}} </td>
-                <td> S/. {{$purchase_detail->price_unit}} </td>
+                <td> GTQ. {{$purchase_detail->price_unit}} </td>
                 <td> {{$purchase_detail->quantity}} </td>
-                <td> S/. {{$purchase_detail->total}} </td>
+                <td> GTQ. {{$purchase_detail->total}} </td>
             </tr>
         @endforeach
     </tbody>
@@ -662,15 +662,15 @@ table tr td:last-child {
                             IMPORTE:
                         </td>
                         <td >
-                          S/. {{$purchase->importe}}
+                          GTQ. {{$purchase->importe}}
                         </td>
                     </tr>
                     <tr>
                         <td >
-                            IGV 18%:
+                            IVA 12%:
                         </td>
                         <td >
-                            S/. {{$purchase->igv}}
+                          GTQ. {{$purchase->igv}}
                         </td>
                     </tr>
                     <tr>
@@ -678,7 +678,7 @@ table tr td:last-child {
                           IMPORTE TOTAL:
                         </td>
                         <td >
-                            S/. {{$purchase->total}}
+                            GTQ. {{$purchase->total}}
                         </td>
                     </tr>
                 </tbody>

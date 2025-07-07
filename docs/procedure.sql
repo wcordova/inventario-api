@@ -645,7 +645,7 @@ BEGIN
 	        quantity DOUBLE PRECISION DEFAULT 0 NOT NULL CHECK (quantity >= 0),
 	        price_unit DOUBLE PRECISION DEFAULT 0 NOT NULL CHECK (price_unit >= 0),
 	        total DOUBLE PRECISION DEFAULT 0 NOT NULL CHECK (total >= 0),
-	        state SMALLINT DEFAULT 1 NOT NULL CHECK (state IN (0, 1)),
+	        state SMALLINT DEFAULT 1 NOT NULL CHECK (state IN (0, 1, 2)),
 	        user_entrega BIGINT,
 	        date_entrega TIMESTAMP,
 	        description TEXT,
@@ -827,8 +827,8 @@ BEGIN
 	        quantity DOUBLE PRECISION NOT NULL CHECK (quantity >= 0),
 	        sale_detail_id BIGINT NOT NULL,
 	        client_id BIGINT NOT NULL,
-	        type SMALLINT NOT NULL CHECK (type IN (0,1,2)), -- Ajusta valores según tipos definidos
-	        state SMALLINT DEFAULT 0 NOT NULL CHECK (state IN (0, 1)),
+	        type SMALLINT NOT NULL CHECK (type IN (0,1,2,3,4,5)), -- Ajusta valores según tipos definidos
+	        state SMALLINT DEFAULT 0 NOT NULL CHECK (state IN (0,1,2,3,4,5)),
 	        description TEXT NOT NULL,
 	        user_id BIGINT NOT NULL,
 	        resolution_date TIMESTAMP,
@@ -836,7 +836,7 @@ BEGIN
 	        created_at TIMESTAMP,
 	        updated_at TIMESTAMP,
 	        deleted_at TIMESTAMP,
-	        state_clone SMALLINT DEFAULT 0 NOT NULL CHECK (state_clone IN (0, 1))
+	        state_clone SMALLINT DEFAULT 0 NOT NULL CHECK (state_clone IN (0,1,2,3,4,5))
 	    )
 	$f$, tenant_name, tenant_name);
 	
@@ -1172,3 +1172,29 @@ BEGIN
 END;
 $procedure$
 ;
+
+-- Adecuaciones a tablas 
+EXECUTE format('
+    ALTER TABLE %I.transports ADD importe float8 DEFAULT 0 NOT NULL;
+', tenant_name);
+EXECUTE format('
+    ALTER TABLE %I.transports ADD igv float8 DEFAULT 0 NOT NULL;
+', tenant_name);
+EXECUTE format('
+    ALTER TABLE %I.transports ADD description text NULL;
+', tenant_name);
+EXECUTE format('
+    ALTER TABLE %I.transports ADD date_entrega timestamp NULL;
+', tenant_name);
+EXECUTE format('
+    ALTER TABLE %I.transports ADD created_at timestamp NULL;
+', tenant_name);
+EXECUTE format('
+    ALTER TABLE %I.transports ADD updated_at timestamp NULL;
+', tenant_name);
+EXECUTE format('
+    ALTER TABLE %I.transports ADD deleted_at timestamp NULL;
+', tenant_name);
+EXECUTE format('
+    ALTER TABLE %I.transports ADD date_salida timestamp NULL;
+', tenant_name);
