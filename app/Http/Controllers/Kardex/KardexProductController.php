@@ -13,6 +13,14 @@ use PhpOffice\PhpSpreadsheet\Reader\Xls\RC4;
 
 class KardexProductController extends Controller
 {
+
+    protected $schema;
+
+    public function __construct()
+    {
+        $this->schema = request()->tenant ?? 'public';
+    }
+    
     public function kardex_products(Request $request) {
         $year = $request->year;
         $month = $request->month;
@@ -22,90 +30,90 @@ class KardexProductController extends Controller
         $movimients_products = collect([]);
         // 1.- AGRUPAR LAS ENTRADAS Y SALIDAS DE LOS PRODUCTOS
             // ENTRADAS
-            $query_purchase = DB::table("purchase_details")
-                                ->whereNull("purchase_details.deleted_at")
-                                ->join("purchases","purchase_details.purchase_id","=","purchases.id")
-                                ->whereNull("purchases.deleted_at")
-                                ->join("products","purchase_details.product_id","=","products.id")
-                                ->whereNotNull("purchase_details.date_entrega")
-                                ->whereYear("purchase_details.date_entrega",$year)
-                                ->whereMonth("purchase_details.date_entrega",$month);
+            $query_purchase = DB::table("$this->schema.purchase_details")
+                                ->whereNull("$this->schema.purchase_details.deleted_at")
+                                ->join("$this->schema.purchases", "$this->schema.purchase_details.purchase_id", "=", "$this->schema.purchases.id")
+                                ->whereNull("$this->schema.purchases.deleted_at")
+                                ->join("$this->schema.products", "$this->schema.purchase_details.product_id", "=", "$this->schema.products.id")
+                                ->whereNotNull("$this->schema.purchase_details.date_entrega")
+                                ->whereYear("$this->schema.purchase_details.date_entrega", $year)
+                                ->whereMonth("$this->schema.purchase_details.date_entrega", $month);
             if($warehouse_id){
-                $query_purchase->where("purchases.warehouse_id",$warehouse_id);
+                $query_purchase->where("$this->schema.purchases.warehouse_id",$warehouse_id);
             }
             if($product_id){
-                $query_purchase->where("purchase_details.product_id",$product_id);
+                $query_purchase->where("$this->schema.purchase_details.product_id",$product_id);
             }
 
             $query_purchase = $query_purchase->selectRaw("
-                        purchase_details.product_id as product_id,
-                        products.title as product_title,
-                        purchase_details.unit_id as unit_id,
+                        $this->schema.purchase_details.product_id as product_id,
+                        $this->schema.products.title as product_title,
+                        $this->schema.purchase_details.unit_id as unit_id,
                         1 as type_op,
-                        TO_CHAR(purchase_details.date_entrega, 'YYYY-MM-DD HH24:MI:SS') as date_entrega_format,
-                        EXTRACT(EPOCH FROM purchase_details.date_entrega) as date_entrega_num,
-                        purchase_details.quantity as product_quantity,
-                        purchase_details.price_unit as product_price_unit,
-                        ('COMPRA N° ' || purchases.id) as detalle
+                        TO_CHAR($this->schema.purchase_details.date_entrega, 'YYYY-MM-DD HH24:MI:SS') as date_entrega_format,
+                        EXTRACT(EPOCH FROM $this->schema.purchase_details.date_entrega) as date_entrega_num,
+                        $this->schema.purchase_details.quantity as product_quantity,
+                        $this->schema.purchase_details.price_unit as product_price_unit,
+                        ('COMPRA N° ' || $this->schema.purchases.id) as detalle
                     ")->get();
             
             foreach ($query_purchase as $key => $purchase) {
                 $movimients_products->push($purchase);
             }
             // dd($query_purchase);
-            $query_transport_entrega = DB::table("transport_details")
-                                        ->whereNull("transport_details.deleted_at")
-                                        ->join("transports","transport_details.transport_id","=","transports.id")
-                                        ->whereNull("transports.deleted_at")
-                                        ->join("products","transport_details.product_id","=","products.id")
-                                        ->whereNotNull("transport_details.date_entrega")
-                                        ->whereYear("transport_details.date_entrega",$year)
-                                        ->whereMonth("transport_details.date_entrega",$month);
+            $query_transport_entrega = DB::table("$this->schema.transport_details")
+                                        ->whereNull("$this->schema.transport_details.deleted_at")
+                                        ->join("$this->schema.transports", "$this->schema.transport_details.transport_id", "=", "$this->schema.transports.id")
+                                        ->whereNull("$this->schema.transports.deleted_at")
+                                        ->join("$this->schema.products", "$this->schema.transport_details.product_id", "=", "$this->schema.products.id")
+                                        ->whereNotNull("$this->schema.transport_details.date_entrega")
+                                        ->whereYear("$this->schema.transport_details.date_entrega",$year)
+                                        ->whereMonth("$this->schema.transport_details.date_entrega",$month);
             if($warehouse_id){
-                $query_transport_entrega->where("transports.warehouse_end_id",$warehouse_id);
+                $query_transport_entrega->where("$this->schema.transports.warehouse_end_id",$warehouse_id);
             }
             if($product_id){
-                $query_transport_entrega->where("transport_details.product_id",$product_id);
+                $query_transport_entrega->where("$this->schema.transport_details.product_id",$product_id);
             } 
 
             $query_transport_entrega = $query_transport_entrega->selectRaw("
-                transport_details.product_id as product_id,
-                products.title as product_title,
-                transport_details.unit_id as unit_id,
+                $this->schema.transport_details.product_id as product_id,
+                $this->schema.products.title as product_title,
+                $this->schema.transport_details.unit_id as unit_id,
                 1 as type_op,
-                TO_CHAR(transport_details.date_entrega, 'YYYY-MM-DD HH24:MI:SS') as date_entrega_format,
-                EXTRACT(EPOCH FROM transport_details.date_entrega) as date_entrega_num,
-                transport_details.quantity as product_quantity,
-                transport_details.price_unit as product_price_unit,
-                ('TRANSPORTE N° ' || transports.id) as detalle
+                TO_CHAR($this->schema.transport_details.date_entrega, 'YYYY-MM-DD HH24:MI:SS') as date_entrega_format,
+                EXTRACT(EPOCH FROM $this->schema.transport_details.date_entrega) as date_entrega_num,
+                $this->schema.transport_details.quantity as product_quantity,
+                $this->schema.transport_details.price_unit as product_price_unit,
+                ('TRANSPORTE N° ' || $this->schema.transports.id) as detalle
             ")->get();
             // dd($query_transport_entrega);
             foreach ($query_transport_entrega as $key => $transport) {
                 $movimients_products->push($transport);
             }
 
-            $query_conversions_entrega = DB::table("conversions")
-                                        ->whereNull("conversions.deleted_at")
-                                        ->join("products","conversions.product_id","=","products.id")
-                                        ->whereYear("conversions.created_at",$year)
-                                        ->whereMonth("conversions.created_at",$month);
+            $query_conversions_entrega = DB::table("$this->schema.conversions")
+                                        ->whereNull("$this->schema.conversions.deleted_at")
+                                        ->join("$this->schema.products", "$this->schema.conversions.product_id", "=", "$this->schema.products.id")
+                                        ->whereYear("$this->schema.conversions.created_at",$year)
+                                        ->whereMonth("$this->schema.conversions.created_at",$month);
 
             if($warehouse_id){
-                $query_conversions_entrega->where("conversions.warehouse_id",$warehouse_id);
+                $query_conversions_entrega->where("$this->schema.conversions.warehouse_id",$warehouse_id);
             }
             if($product_id){
-                $query_conversions_entrega->where("conversions.product_id",$product_id);
+                $query_conversions_entrega->where("$this->schema.conversions.product_id",$product_id);
             }   
             $query_conversions_entrega = $query_conversions_entrega->selectRaw("
-                conversions.product_id as product_id,
-                products.title as product_title,
-                conversions.unit_end_id as unit_id,
+                $this->schema.conversions.product_id as product_id,
+                $this->schema.products.title as product_title,
+                $this->schema.conversions.unit_end_id as unit_id,
                 1 as type_op,
-                TO_CHAR(conversions.created_at, 'YYYY-MM-DD HH24:MI:SS') as date_entrega_format,
-                EXTRACT(EPOCH FROM conversions.created_at) as date_entrega_num,
-                conversions.quantity_end as product_quantity,
+                TO_CHAR($this->schema.conversions.created_at, 'YYYY-MM-DD HH24:MI:SS') as date_entrega_format,
+                EXTRACT(EPOCH FROM $this->schema.conversions.created_at) as date_entrega_num,
+                $this->schema.conversions.quantity_end as product_quantity,
                 0 as product_price_unit,
-                ('CONVERSION N° ' || conversions.id) as detalle
+                ('CONVERSION N° ' || $this->schema.conversions.id) as detalle
             ")->get();
             foreach ($query_conversions_entrega as $key => $conversion) {
                 $movimients_products->push($conversion);
@@ -113,29 +121,29 @@ class KardexProductController extends Controller
             // dd($query_conversions_entrega);
             //SALIDAS
 
-            $query_sale_details_attentions = DB::table("sale_detail_attentions")
-                                            ->whereNull("sale_detail_attentions.deleted_at")
-                                            ->join("products","sale_detail_attentions.product_id","=","products.id")
-                                            ->join("sale_details","sale_detail_attentions.sale_detail_id","sale_details.id")
-                                            ->whereYear("sale_detail_attentions.created_at",$year)
-                                            ->whereMonth("sale_detail_attentions.created_at",$month);
+            $query_sale_details_attentions = DB::table("$this->schema.sale_detail_attentions")
+                                            ->whereNull("$this->schema.sale_detail_attentions.deleted_at")
+                                            ->join("$this->schema.products", "$this->schema.sale_detail_attentions.product_id", "=", "$this->schema.products.id")
+                                            ->join("$this->schema.sale_details", "$this->schema.sale_detail_attentions.sale_detail_id", "=", "$this->schema.sale_details.id")
+                                            ->whereYear("$this->schema.sale_detail_attentions.created_at",$year)
+                                            ->whereMonth("$this->schema.sale_detail_attentions.created_at",$month);
             if($warehouse_id){
-                $query_sale_details_attentions->where("sale_detail_attentions.warehouse_id",$warehouse_id);
+                $query_sale_details_attentions->where("$this->schema.sale_detail_attentions.warehouse_id",$warehouse_id);
             }
             if($product_id){
-                $query_sale_details_attentions->where("sale_detail_attentions.product_id",$product_id);
+                $query_sale_details_attentions->where("$this->schema.sale_detail_attentions.product_id",$product_id);
             }    
             
             $query_sale_details_attentions = $query_sale_details_attentions->selectRaw("
-                sale_detail_attentions.product_id as product_id,
-                products.title as product_title,
-                sale_detail_attentions.unit_id as unit_id,
+                $this->schema.sale_detail_attentions.product_id as product_id,
+                $this->schema.products.title as product_title,
+                $this->schema.sale_detail_attentions.unit_id as unit_id,
                 2 as type_op,
-                TO_CHAR(sale_detail_attentions.created_at, 'YYYY-MM-DD HH24:MI:SS') as date_entrega_format,
-                EXTRACT(EPOCH FROM sale_detail_attentions.created_at) as date_entrega_num,
-                sale_detail_attentions.quantity as product_quantity,
-                sale_details.price_unit as product_price_unit,
-                ('VENTA N° ' || sale_details.sale_id) as detalle
+                TO_CHAR($this->schema.sale_detail_attentions.created_at, 'YYYY-MM-DD HH24:MI:SS') as date_entrega_format,
+                EXTRACT(EPOCH FROM $this->schema.sale_detail_attentions.created_at) as date_entrega_num,
+                $this->schema.sale_detail_attentions.quantity as product_quantity,
+                $this->schema.sale_details.price_unit as product_price_unit,
+                ('VENTA N° ' || $this->schema.sale_details.sale_id) as detalle
             ")->get();
 
             foreach ($query_sale_details_attentions as $key => $sale_detail_attention) {
@@ -143,59 +151,59 @@ class KardexProductController extends Controller
             }
             // dd($query_sale_details_attentions);
 
-            $query_transport_salida = DB::table("transport_details")
-                                        ->whereNull("transport_details.deleted_at")
-                                        ->join("transports","transport_details.transport_id","=","transports.id")
-                                        ->whereNull("transports.deleted_at")
-                                        ->join("products","transport_details.product_id","=","products.id")
-                                        ->whereNotNull("transport_details.date_salida")
-                                        ->whereYear("transport_details.date_salida",$year)
-                                        ->whereMonth("transport_details.date_salida",$month);
+            $query_transport_salida = DB::table("$this->schema.transport_details")
+                                        ->whereNull("$this->schema.transport_details.deleted_at")
+                                        ->join("$this->schema.transports", "$this->schema.transport_details.transport_id", "=", "$this->schema.transports.id")
+                                        ->whereNull("$this->schema.transports.deleted_at")
+                                        ->join("$this->schema.products", "$this->schema.transport_details.product_id", "=", "$this->schema.products.id")
+                                        ->whereNotNull("$this->schema.transport_details.date_salida")
+                                        ->whereYear("$this->schema.transport_details.date_salida",$year)
+                                        ->whereMonth("$this->schema.transport_details.date_salida",$month);
             if($warehouse_id){
-                $query_transport_salida->where("transports.warehouse_start_id",$warehouse_id);
+                $query_transport_salida->where("$this->schema.transports.warehouse_start_id",$warehouse_id);
             }
             if($product_id){
-                $query_transport_salida->where("transport_details.product_id",$product_id);
+                $query_transport_salida->where("$this->schema.transport_details.product_id",$product_id);
             } 
 
             $query_transport_salida = $query_transport_salida->selectRaw("
-                transport_details.product_id as product_id,
-                products.title as product_title,
-                transport_details.unit_id as unit_id,
+                $this->schema.transport_details.product_id as product_id,
+                $this->schema.products.title as product_title,
+                $this->schema.transport_details.unit_id as unit_id,
                 2 as type_op,
-                TO_CHAR(transport_details.date_salida, 'YYYY-MM-DD HH24:MI:SS') as date_entrega_format,
-                EXTRACT(EPOCH FROM transport_details.date_salida) as date_entrega_num,
-                transport_details.quantity as product_quantity,
-                transport_details.price_unit as product_price_unit,
-                ('TRANSPORTE N° ' || transports.id) as detalle
+                TO_CHAR($this->schema.transport_details.date_salida, 'YYYY-MM-DD HH24:MI:SS') as date_entrega_format,
+                EXTRACT(EPOCH FROM $this->schema.transport_details.date_salida) as date_entrega_num,
+                $this->schema.transport_details.quantity as product_quantity,
+                $this->schema.transport_details.price_unit as product_price_unit,
+                ('TRANSPORTE N° ' || $this->schema.transports.id) as detalle
             ")->get();
 
             foreach ($query_transport_salida as $key => $transport) {
                 $movimients_products->push($transport);
             }
 
-            $query_conversions_salida = DB::table("conversions")
-                                        ->whereNull("conversions.deleted_at")
-                                        ->join("products","conversions.product_id","=","products.id")
-                                        ->whereYear("conversions.created_at",$year)
-                                        ->whereMonth("conversions.created_at",$month);
+            $query_conversions_salida = DB::table("$this->schema.conversions")
+                                        ->whereNull("$this->schema.conversions.deleted_at")
+                                        ->join("$this->schema.products", "$this->schema.conversions.product_id", "=", "$this->schema.products.id")
+                                        ->whereYear("$this->schema.conversions.created_at",$year)
+                                        ->whereMonth("$this->schema.conversions.created_at",$month);
 
             if($warehouse_id){
-                $query_conversions_salida->where("conversions.warehouse_id",$warehouse_id);
+                $query_conversions_salida->where("$this->schema.conversions.warehouse_id",$warehouse_id);
             }
             if($product_id){
-                $query_conversions_salida->where("conversions.product_id",$product_id);
+                $query_conversions_salida->where("$this->schema.conversions.product_id",$product_id);
             }   
             $query_conversions_salida = $query_conversions_salida->selectRaw("
-                conversions.product_id as product_id,
-                products.title as product_title,
-                conversions.unit_start_id as unit_id,
+                $this->schema.conversions.product_id as product_id,
+                $this->schema.products.title as product_title,
+                $this->schema.conversions.unit_start_id as unit_id,
                 2 as type_op,
-                TO_CHAR(conversions.created_at, 'YYYY-MM-DD HH24:MI:SS') as date_entrega_format,
-                EXTRACT(EPOCH FROM conversions.created_at) as date_entrega_num,
-                conversions.quantity_start as product_quantity,
+                TO_CHAR($this->schema.conversions.created_at, 'YYYY-MM-DD HH24:MI:SS') as date_entrega_format,
+                EXTRACT(EPOCH FROM $this->schema.conversions.created_at) as date_entrega_num,
+                $this->schema.conversions.quantity_start as product_quantity,
                 0 as product_price_unit,
-                ('CONVERSION N° ' || conversions.id) as detalle
+                ('CONVERSION N° ' || $this->schema.conversions.id) as detalle
             ")->get();
 
             foreach ($query_conversions_salida as $key => $conversion) {
@@ -204,30 +212,30 @@ class KardexProductController extends Controller
 
             // dd($query_transport_salida);
 
-            $query_refound_products = DB::table("refound_products")
-                                        ->whereNull("refound_products.deleted_at")
+            $query_refound_products = DB::table("$this->schema.refound_products")
+                                        ->whereNull("$this->schema.refound_products.deleted_at")
                                         ->where("type",2)
-                                        ->join("products","refound_products.product_id","=","products.id")
-                                        ->join("sale_details","refound_products.sale_detail_id","=","sale_details.id")
-                                        ->whereYear("refound_products.created_at",$year)
-                                        ->whereMonth("refound_products.created_at",$month);
+                                        ->join("$this->schema.products", "$this->schema.refound_products.product_id", "=", "$this->schema.products.id")
+                                        ->join("$this->schema.sale_details", "$this->schema.refound_products.sale_detail_id", "=", "$this->schema.sale_details.id")
+                                        ->whereYear("$this->schema.refound_products.created_at",$year)
+                                        ->whereMonth("$this->schema.refound_products.created_at",$month);
             if($warehouse_id){
-                $query_refound_products->where("refound_products.warehouse_id",$warehouse_id);
+                $query_refound_products->where("$this->schema.refound_products.warehouse_id",$warehouse_id);
             }
             if($product_id){
-                $query_refound_products->where("refound_products.product_id",$product_id);
+                $query_refound_products->where("$this->schema.refound_products.product_id",$product_id);
             }   
 
             $query_refound_products = $query_refound_products->selectRaw("
-                refound_products.product_id as product_id,
-                products.title as product_title,
-                refound_products.unit_id as unit_id,
+                $this->schema.refound_products.product_id as product_id,
+                $this->schema.products.title as product_title,
+                $this->schema.refound_products.unit_id as unit_id,
                 2 as type_op,
-                TO_CHAR(refound_products.created_at, 'YYYY-MM-DD HH24:MI:SS') as date_entrega_format,
-                EXTRACT(EPOCH FROM refound_products.created_at) as date_entrega_num,
-                refound_products.quantity as product_quantity,
-                sale_details.price_unit as product_price_unit,
-                ('DEVOLUCIÓN N° ' || refound_products.id) as detalle
+                TO_CHAR($this->schema.refound_products.created_at, 'YYYY-MM-DD HH24:MI:SS') as date_entrega_format,
+                EXTRACT(EPOCH FROM $this->schema.refound_products.created_at) as date_entrega_num,
+                $this->schema.refound_products.quantity as product_quantity,
+                $this->schema.sale_details.price_unit as product_price_unit,
+                ('DEVOLUCIÓN N° ' || $this->schema.refound_products.id) as detalle
             ")->get();
 
             foreach ($query_refound_products as $key => $refound_product) {

@@ -23,6 +23,13 @@ use App\Http\Resources\Product\ProductCollection;
 
 class ProductController extends Controller
 {
+    protected $schema;
+
+    public function __construct()
+    {
+        $this->schema = request()->tenant ?? 'public';
+    }
+
     /**
      * Display a listing of the resource.
      */
@@ -97,7 +104,8 @@ class ProductController extends Controller
         $disponibilidad = $request->get("disponibilidad");
         $is_gift = $request->get("is_gift");
 
-        $products = Product::filterAdvance($search,$categorie_id,$warehouse_id,$unit_id,$sucursale_id,$disponibilidad,$is_gift)
+        $products = Product::from("$this->schema.products")
+                            ->filterAdvance($search,$categorie_id,$warehouse_id,$unit_id,$sucursale_id,$disponibilidad,$is_gift)
                             ->orderBy("id","desc")
                             ->get();
 

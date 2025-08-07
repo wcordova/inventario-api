@@ -8,7 +8,7 @@
             <th width="15">Sucursal</th>
             <th width="15">Descuento</th>
             <th width="15">Subtotal</th>
-            <th width="15">Igv</th>
+            <th width="15">IVA</th>
             <th width="15">Total</th>
             <th width="15">Deuda</th>
             <th width="15">Pagado</th>
