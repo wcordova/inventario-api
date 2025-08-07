@@ -74,3 +74,4 @@ php artisan serve
 
 - [Configuracion Proyecto](docs/init.md)
 - [Programación de tareas](docs/scheduler.md)
+- [Docker](docs/docker.md)
