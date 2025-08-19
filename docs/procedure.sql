@@ -1200,6 +1200,23 @@ BEGIN
 		VALUES (1, 'Principal', 1, '2025-08-13 18:07:00.000', NULL, NULL, 'Ciudad')
 	$f$, tenant_name);
 
+	-- Insert en model_has_permissions
+	FOR i IN 1..35 LOOP
+        EXECUTE format($f$
+            INSERT INTO %I.model_has_permissions (permission_id, model_type, model_id)
+            VALUES (%s, 'App\Models\User', 1)
+        $f$, tenant_name, i);
+    END LOOP;
+
+	FOR i IN 1..35 LOOP
+        EXECUTE format($f$
+            INSERT INTO %I.role_has_permissions (permission_id, role_id)
+            VALUES (%s, 1)
+        $f$, tenant_name, i);
+    END LOOP;
+	  
+
+
 
 END;
 $procedure$
