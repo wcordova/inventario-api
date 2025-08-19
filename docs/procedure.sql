@@ -42,7 +42,7 @@ BEGIN
 		    role_id bigint DEFAULT 1 NOT NULL,
 		    surname character varying(255),
 		    avatar character varying(255),
-		    sucursal_id bigint DEFAULT 1,
+		    sucursale_id bigint DEFAULT 1,
 		    phone character varying(50),
 		    type_document character varying(50),
 		    n_document character varying(50),
@@ -1085,19 +1085,19 @@ BEGIN
 	EXECUTE format($f$
 	    INSERT INTO %1$I.users (id, "name", email, email_verified_at, "password", remember_token, created_at, updated_at, role_id, avatar, sucursale_id, phone, type_document, n_document, deleted_at, state, gender)
 	    VALUES
-	        (1, 'Test User', 'wcordova007@gmail.com', CURRENT_TIMESTAMP, '$2y$12$EwBV9VhTzdDkVWHxLI4y3.AcRGAxSo4abkzLBtjlg3iIW3g5Kcc0m', 'PeHLJ8uezu', CURRENT_TIMESTAMP, null, 1, NULL, 1, NULL, NULL, NULL, NULL, 1, NULL)
+	        (1, 'Test User', 'wcordova007@gmail.com', CURRENT_TIMESTAMP, '$2y$12$oMIUlj1X20v2w3eZZdzJGuJMUDpZ21bxLCmyScZAshVJygstMlLKW', 'chivete89', CURRENT_TIMESTAMP, null, 1, NULL, 1, '30345177', NULL, NULL, NULL, 1, 'M')
 	$f$, tenant_name);
 
 	--INSERT roles
 	EXECUTE format($f$
 	    INSERT INTO %1$I.roles (id, name, guard_name, created_at, updated_at)
 	    VALUES
-	        (1, 'Super-Admin', 'api', CURRENT_TIMESTAMP, NULL),
-	        (2, 'Administrador de Sucursales', 'api', CURRENT_TIMESTAMP, NULL),
-	        (3, 'Encargado de almacen', 'api', CURRENT_TIMESTAMP, NULL),
-	        (4, 'Contador', 'api', CURRENT_TIMESTAMP, NULL),
-	        (5, 'Encargado de compras', 'api', CURRENT_TIMESTAMP, NULL),
-	        (9, 'Asesor Comercial', 'api', CURRENT_TIMESTAMP, NULL)
+	        (1, 'Super-Admin', 'api', CURRENT_TIMESTAMP, NULL)
+	       -- (2, 'Administrador de Sucursales', 'api', CURRENT_TIMESTAMP, NULL),
+	       -- (3, 'Encargado de almacen', 'api', CURRENT_TIMESTAMP, NULL),
+	       -- (4, 'Contador', 'api', CURRENT_TIMESTAMP, NULL),
+	       -- (5, 'Encargado de compras', 'api', CURRENT_TIMESTAMP, NULL),
+	       -- (9, 'Asesor Comercial', 'api', CURRENT_TIMESTAMP, NULL)
 	$f$, tenant_name);
 
 	-- INSERT permissions
@@ -1158,43 +1158,49 @@ BEGIN
 	    INSERT INTO %1$I.model_has_roles 
 	        (role_id, model_type, model_id)
 	    VALUES
-	        (1, 'App\\Models\\User', 1),
-	        (4, 'App\\Models\\User', 4),
-	        (3, 'App\\Models\\User', 5),
-	        (5, 'App\\Models\\User', 6),
-	        (9, 'App\\Models\\User', 7),
-	        (9, 'App\\Models\\User', 8),
-	        (9, 'App\\Models\\User', 9),
-	        (9, 'App\\Models\\User', 10)
+	        (1, 'App\\Models\\User', 1)
+	        --(4, 'App\\Models\\User', 4),
+	        --(3, 'App\\Models\\User', 5),
+	        --(5, 'App\\Models\\User', 6),
+	        --(9, 'App\\Models\\User', 7),
+	        --(9, 'App\\Models\\User', 8),
+	        --(9, 'App\\Models\\User', 9),
+	        --(9, 'App\\Models\\User', 10)
+	$f$, tenant_name);
+	
+	-- adecuaciones
+	EXECUTE format('
+	    ALTER TABLE %I.transports ADD importe float8 DEFAULT 0 NOT NULL;
+	', tenant_name);
+	EXECUTE format('
+	    ALTER TABLE %I.transports ADD igv float8 DEFAULT 0 NOT NULL;
+	', tenant_name);
+	EXECUTE format('
+	    ALTER TABLE %I.transports ADD description text NULL;
+	', tenant_name);
+	EXECUTE format('
+	    ALTER TABLE %I.transports ADD date_entrega timestamp NULL;
+	', tenant_name);
+	EXECUTE format('
+	    ALTER TABLE %I.transports ADD created_at timestamp NULL;
+	', tenant_name);
+	EXECUTE format('
+	    ALTER TABLE %I.transports ADD updated_at timestamp NULL;
+	', tenant_name);
+	EXECUTE format('
+	    ALTER TABLE %I.transports ADD deleted_at timestamp NULL;
+	', tenant_name);
+	EXECUTE format('
+	    ALTER TABLE %I.transports ADD date_salida timestamp NULL;
+	', tenant_name);
+
+	-- Insert en sucursales
+	EXECUTE format($f$
+		INSERT INTO %I.sucursales (id, "name", state, created_at, updated_at, deleted_at, address)
+		VALUES (1, 'Principal', 1, '2025-08-13 18:07:00.000', NULL, NULL, 'Ciudad')
 	$f$, tenant_name);
 
 
 END;
 $procedure$
 ;
-
--- Adecuaciones a tablas 
-EXECUTE format('
-    ALTER TABLE %I.transports ADD importe float8 DEFAULT 0 NOT NULL;
-', tenant_name);
-EXECUTE format('
-    ALTER TABLE %I.transports ADD igv float8 DEFAULT 0 NOT NULL;
-', tenant_name);
-EXECUTE format('
-    ALTER TABLE %I.transports ADD description text NULL;
-', tenant_name);
-EXECUTE format('
-    ALTER TABLE %I.transports ADD date_entrega timestamp NULL;
-', tenant_name);
-EXECUTE format('
-    ALTER TABLE %I.transports ADD created_at timestamp NULL;
-', tenant_name);
-EXECUTE format('
-    ALTER TABLE %I.transports ADD updated_at timestamp NULL;
-', tenant_name);
-EXECUTE format('
-    ALTER TABLE %I.transports ADD deleted_at timestamp NULL;
-', tenant_name);
-EXECUTE format('
-    ALTER TABLE %I.transports ADD date_salida timestamp NULL;
-', tenant_name);

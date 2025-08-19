@@ -7,6 +7,7 @@ use Spatie\Permission\Models\Role;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Gate;
 use App\Policies\RolePolicy;
+use Spatie\Permission\PermissionRegistrar;
 
 class RoleController extends Controller
 {
@@ -109,6 +110,9 @@ class RoleController extends Controller
             }
         }
 
+        // Olvidar la caché de permisos de Spatie para reflejar cambios inmediatamente
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
         return response()->json([
             "message" => 200,
             "role" => [
@@ -204,6 +208,9 @@ class RoleController extends Controller
             }
         }
 
+        // Olvidar la caché de permisos de Spatie para reflejar cambios inmediatamente
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
         return response()->json([
             "message" => 200,
             "role" => [
@@ -245,6 +252,9 @@ class RoleController extends Controller
         \DB::table($this->schema . '.roles')
             ->where('id', $id)
             ->delete();
+
+        // Olvidar la caché de permisos de Spatie para reflejar cambios inmediatamente
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         return response()->json([
             "message" => 200,
