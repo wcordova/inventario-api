@@ -10,7 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Transport\TransportDetail;
 use App\Http\Resources\Transport\TransportResource;
 use App\Http\Resources\Transport\TransportCollection;
-use Barryvdh\DomPDF\Facade\PDF;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class TransportController extends Controller
 {
