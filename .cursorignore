@@ -1,0 +1,60 @@
+# Build outputs
+target/
+**/target/
+build/
+**/build/
+dist/
+out/
+.next/
+.nuxt/
+
+# Binarios
+*.class
+*.jar
+*.war
+*.ear
+*.pyc
+*.so
+*.dll
+*.dylib
+
+# IDEs
+.idea/
+.vscode/
+*.iml
+.project
+.classpath
+.settings/
+
+# Generados
+**/generated-sources/
+**/generated/
+**/.gradle/
+**/__generated__/
+
+# Logs / temporales
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Dependencias instaladas
+node_modules/
+vendor/
+__pycache__/
+.venv/
+venv/
+.pytest_cache/
+
+# Secretos y configs locales
+.env
+.env.*
+!.env.example
+*.local.yml
+*.local.yaml
+*-local.yml
+**/application-local*
+**/application-dev*
+secrets/
+*.pem
+*.key
