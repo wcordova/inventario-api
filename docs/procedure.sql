@@ -186,13 +186,13 @@ BEGIN
 	        user_id BIGINT NOT NULL,
 	        sucursale_id BIGINT NOT NULL,
 	        state SMALLINT DEFAULT 1 NOT NULL, -- 1=Active, 0=Inactive (si aplica)
-	        ubigeo_region VARCHAR(25),
-	        ubigeo_provincia VARCHAR(25),
-	        ubigeo_distrito VARCHAR(25),
-	        region VARCHAR(100),
-	        provincia VARCHAR(100),
-	        distrito VARCHAR(100),
-	        address VARCHAR(250),
+	        ubigeo_region VARCHAR(25) NOT NULL,
+	        ubigeo_provincia VARCHAR(25) NOT NULL,
+	        ubigeo_distrito VARCHAR(25) NOT NULL,
+	        region VARCHAR(100) NOT NULL,
+	        provincia VARCHAR(100) NOT NULL,
+	        distrito VARCHAR(100) NOT NULL,
+	        address VARCHAR(250) NOT NULL,
 	        gender VARCHAR(4),
 	        created_at TIMESTAMP,
 	        updated_at TIMESTAMP,
@@ -1158,14 +1158,7 @@ BEGIN
 	    INSERT INTO %1$I.model_has_roles 
 	        (role_id, model_type, model_id)
 	    VALUES
-	        (1, 'App\\Models\\User', 1)
-	        --(4, 'App\\Models\\User', 4),
-	        --(3, 'App\\Models\\User', 5),
-	        --(5, 'App\\Models\\User', 6),
-	        --(9, 'App\\Models\\User', 7),
-	        --(9, 'App\\Models\\User', 8),
-	        --(9, 'App\\Models\\User', 9),
-	        --(9, 'App\\Models\\User', 10)
+	        (1, 'App\Models\Role', 1)
 	$f$, tenant_name);
 	
 	-- adecuaciones
