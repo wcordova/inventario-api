@@ -2,6 +2,12 @@
 
 use Illuminate\Http\Request;
 
+// Evita que notices/warnings/deprecations de PHP se impriman en el body de la
+// respuesta (rompe JSON responses bajo `php artisan serve`, cuyo SAPI cli-server
+// no soporta el valor "STDOUT" de display_errors y cae a comportamiento inline).
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+
 define('LARAVEL_START', microtime(true));
 
 // Determine if the application is in maintenance mode...

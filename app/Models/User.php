@@ -136,8 +136,8 @@ class User extends Authenticatable implements JWTSubject
      */
     public function roles(): MorphToMany
     {
-        return $this->morphedByMany(
-            \App\Models\Role::class, 
+        return $this->morphToMany(
+            \App\Models\Role::class,
             'model',
             $this->getPivotTable('model_has_roles'),
             'model_id',
@@ -150,10 +150,10 @@ class User extends Authenticatable implements JWTSubject
      */
     public function permissions(): MorphToMany
     {
-        return $this->morphedByMany(
-            \App\Models\Permission::class,  
+        return $this->morphToMany(
+            \App\Models\Permission::class,
             'model',
-            $this->getPivotTable('model_has_permissions'),  
+            $this->getPivotTable('model_has_permissions'),
             'model_id',
             'permission_id'
         )
