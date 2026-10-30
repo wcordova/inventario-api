@@ -15,7 +15,8 @@ class ProductCategorie extends Model
     protected $fillable = [
         "title",
         "imagen",
-        "state"
+        "state",
+        "sku_prefix",
     ];
 
     /**

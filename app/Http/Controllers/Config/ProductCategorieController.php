@@ -23,6 +23,7 @@ class ProductCategorieController extends Controller
                 return [
                     "id" => $categorie->id,
                     "title" => $categorie->title,
+                    "sku_prefix" => $categorie->sku_prefix,
                     "state" => (int) $categorie->state,
                     "imagen" => $categorie->imagen ? env("APP_URL")."storage/".$categorie->imagen : NULL,
                     "created_at" => $categorie->created_at->format("Y-m-d h:i A"),
@@ -48,6 +49,11 @@ class ProductCategorieController extends Controller
             $path = Storage::putFile("categories",$request->file("image"));
             $request->request->add(["imagen" => $path]);
         }
+        if ($request->filled('sku_prefix')) {
+            $request->merge([
+                'sku_prefix' => strtoupper(preg_replace('/[^A-Za-z0-9]+/', '', (string) $request->sku_prefix) ?? ''),
+            ]);
+        }
         $categorie = ProductCategorie::create($request->all());
 
         return response()->json([
@@ -55,6 +61,7 @@ class ProductCategorieController extends Controller
             "categorie" => [
                 "id" => $categorie->id,
                 "title" => $categorie->title,
+                "sku_prefix" => $categorie->sku_prefix,
                 "state" => (int) $categorie->state,
                 "imagen" => $categorie->imagen ? env("APP_URL")."storage/".$categorie->imagen : NULL,
                 "created_at" => $categorie->created_at->format("Y-m-d h:i A"),
@@ -90,6 +97,10 @@ class ProductCategorieController extends Controller
             $path = Storage::putFile("categories",$request->file("image"));
             $request->request->add(["imagen" => $path]);
         }
+        if ($request->has('sku_prefix')) {
+            $normalized = strtoupper(preg_replace('/[^A-Za-z0-9]+/', '', (string) $request->sku_prefix) ?? '');
+            $request->merge(['sku_prefix' => $normalized !== '' ? $normalized : null]);
+        }
         $categorie->update($request->all());
 
         return response()->json([
@@ -97,6 +108,7 @@ class ProductCategorieController extends Controller
             "categorie" => [
                 "id" => $categorie->id,
                 "title" => $categorie->title,
+                "sku_prefix" => $categorie->sku_prefix,
                 "state" => (int) $categorie->state,
                 "imagen" => $categorie->imagen ? env("APP_URL")."storage/".$categorie->imagen : NULL,
                 "created_at" => $categorie->created_at->format("Y-m-d h:i A"),

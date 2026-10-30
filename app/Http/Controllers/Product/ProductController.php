@@ -20,6 +20,8 @@ use App\Imports\Product\ImportExcelProducts;
 use App\Exports\Product\ProductDownloadExcel;
 use App\Http\Resources\Product\ProductResource;
 use App\Http\Resources\Product\ProductCollection;
+use App\Services\ProductSkuService;
+use RuntimeException;
 
 class ProductController extends Controller
 {
@@ -55,7 +57,7 @@ class ProductController extends Controller
         ]);
     }
 
-    public function config() {
+    public function config(ProductSkuService $skuService) {
         $sucursales = Sucursale::where("state",1)->get();
         $warehouses = Warehouse::where("state",1)->get();
         $units = Unit::where("state",1)->get();
@@ -90,9 +92,28 @@ class ProductController extends Controller
                 return [
                     "id" => $categorie->id,
                     "name" => $categorie->title,
+                    "sku_prefix" => $categorie->sku_prefix,
                 ];
-            })
+            }),
+            "sku" => $skuService->config(request()->integer('product_categorie_id') ?: null),
         ]);
+    }
+
+    public function next_sku(Request $request, ProductSkuService $skuService)
+    {
+        try {
+            $categoryId = $request->integer('product_categorie_id') ?: null;
+
+            return response()->json([
+                "sku" => $skuService->allocate($categoryId),
+                "prefix" => $skuService->resolvePrefix($categoryId),
+            ]);
+        } catch (RuntimeException $e) {
+            return response()->json([
+                "message" => 403,
+                "message_text" => $e->getMessage(),
+            ], 403);
+        }
     }
 
     public function download_excel(Request $request) {
@@ -156,7 +177,7 @@ class ProductController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(Request $request, ProductSkuService $skuService)
     {
         Gate::authorize("create",Product::class);
         $is_product_exits = Product::where("title",$request->title)->first();
@@ -167,7 +188,19 @@ class ProductController extends Controller
             ]);
         }
 
-        $is_product_sku_exits = Product::where("sku",$request->sku)->first();
+        try {
+            $sku = $skuService->resolve(
+                $request->input('sku'),
+                $request->integer('product_categorie_id') ?: null
+            );
+        } catch (RuntimeException $e) {
+            return response()->json([
+                "message" => 403,
+                "message_text" => $e->getMessage(),
+            ], 403);
+        }
+
+        $is_product_sku_exits = Product::where("sku", $sku)->first();
         if($is_product_sku_exits){
             return response()->json([
                 "message" => 403,
@@ -175,7 +208,9 @@ class ProductController extends Controller
             ]);
         }
 
-        $product = Product::create($request->all());
+        $data = $request->all();
+        $data['sku'] = $sku;
+        $product = Product::create($data);
 
         $product_warehouses = json_decode($request->product_warehouses,true);
         
@@ -237,7 +272,7 @@ class ProductController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(Request $request, string $id, ProductSkuService $skuService)
     {
         Gate::authorize("update",Product::class);
         $is_product_exits = Product::where("title",$request->title)->where("id","<>",$id)->first();
@@ -248,7 +283,27 @@ class ProductController extends Controller
             ]);
         }
 
-        $is_product_sku_exits = Product::where("sku",$request->sku)->where("id","<>",$id)->first();
+        $product = Product::findOrFail($id);
+        $incomingSku = trim((string) $request->input('sku', ''));
+
+        // En edición: si dejan vacío y el modo lo permite, conservar el SKU actual
+        if ($incomingSku === '') {
+            $incomingSku = $product->sku;
+        }
+
+        try {
+            $sku = $skuService->resolve(
+                $incomingSku,
+                $request->integer('product_categorie_id') ?: ($product->product_categorie_id ?: null)
+            );
+        } catch (RuntimeException $e) {
+            return response()->json([
+                "message" => 403,
+                "message_text" => $e->getMessage(),
+            ], 403);
+        }
+
+        $is_product_sku_exits = Product::where("sku", $sku)->where("id","<>",$id)->first();
         if($is_product_sku_exits){
             return response()->json([
                 "message" => 403,
@@ -256,9 +311,9 @@ class ProductController extends Controller
             ]);
         }
 
-        $product = Product::findOrFail($id);
-
-        $product->update($request->all());
+        $data = $request->all();
+        $data['sku'] = $sku;
+        $product->update($data);
 
         if($request->hasFile("image")){
             $filePath = $request->file("image")->store('uploads','s3');

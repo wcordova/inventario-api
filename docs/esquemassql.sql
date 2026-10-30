@@ -9,7 +9,12 @@ create table tenants
     subdomain  varchar(255)        not null,
     nit        varchar(20),
     direccion  text,
-    state      integer   default 1 not null
+    state      integer   default 1 not null,
+    -- SKU: hybrid=manual si viene / auto si vacío; auto=genera; manual=obligatorio
+    sku_mode   varchar(20)         not null default 'hybrid'
+        constraint tenants_sku_mode_check check (sku_mode in ('hybrid', 'auto', 'manual')),
+    sku_prefix varchar(20)         not null default 'PRD', -- default si producto sin categoría
+    sku_pad    smallint            not null default 6
 );
 
 CREATE TABLE public.cache (

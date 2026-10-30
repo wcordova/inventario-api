@@ -1,5 +1,30 @@
 -- DROP PROCEDURE public.create_tenant_schema(varchar, varchar, varchar);
 
+-- -----------------------------------------------------------------------------
+-- Config SKU a nivel tenant (idempotente).
+-- Instalación limpia: columnas ya están en api/docs/esquemassql.sql
+-- Migración: si tenants existía sin SKU, este bloque las agrega.
+-- -----------------------------------------------------------------------------
+ALTER TABLE public.tenants
+    ADD COLUMN IF NOT EXISTS sku_mode varchar(20) NOT NULL DEFAULT 'hybrid',
+    ADD COLUMN IF NOT EXISTS sku_prefix varchar(20) NOT NULL DEFAULT 'PRD',
+    ADD COLUMN IF NOT EXISTS sku_pad smallint NOT NULL DEFAULT 6;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'tenants_sku_mode_check'
+    ) THEN
+        ALTER TABLE public.tenants
+            ADD CONSTRAINT tenants_sku_mode_check
+            CHECK (sku_mode IN ('hybrid', 'auto', 'manual'));
+    END IF;
+END $$;
+
+COMMENT ON COLUMN public.tenants.sku_mode IS 'hybrid=manual si viene / auto si vacío; auto=genera; manual=obligatorio';
+COMMENT ON COLUMN public.tenants.sku_prefix IS 'Default SKU si el producto no tiene categoría (ej. PRD)';
+COMMENT ON COLUMN public.tenants.sku_pad IS 'Dígitos del correlativo, ej. 6 => PRD-000001';
+
 CREATE OR REPLACE PROCEDURE public.create_tenant_schema(IN tenant_name character varying, IN tenant_nit character varying, IN tenant_direccion character varying)
  LANGUAGE plpgsql
 AS $procedure$
@@ -257,6 +282,19 @@ BEGIN
 	', tenant_name, tenant_name);
 	
 	--EXECUTE format('    CREATE UNIQUE INDEX uq_%I_products_sku ON %I.products(sku);', tenant_name, tenant_name);
+
+	-- Secuencia legacy (fallback) + contadores por prefijo de categoría
+	EXECUTE format('
+	    CREATE SEQUENCE IF NOT EXISTS %I.product_sku_seq
+	    START 1 INCREMENT 1 NO MINVALUE NO MAXVALUE CACHE 1;
+	', tenant_name);
+
+	EXECUTE format($f$
+	    CREATE TABLE IF NOT EXISTS %I.product_sku_counters (
+	        prefix VARCHAR(20) PRIMARY KEY,
+	        last_value BIGINT NOT NULL DEFAULT 0
+	    )
+	$f$, tenant_name);
 	
 	-- Comentarios
 	EXECUTE format('
@@ -424,7 +462,8 @@ BEGIN
 	        state SMALLINT DEFAULT 1 NOT NULL CHECK (state BETWEEN 0 AND 2), -- 0=Inactivo, 1=Activo, 2=Archivado (ejemplo)
 	        created_at TIMESTAMP,
 	        updated_at TIMESTAMP,
-	        deleted_at TIMESTAMP
+	        deleted_at TIMESTAMP,
+	        sku_prefix VARCHAR(20) NULL -- Prefijo SKU; si NULL se deriva del título
 	    )
 	$f$, tenant_name, tenant_name);
 	
@@ -442,6 +481,11 @@ BEGIN
 	EXECUTE format('
 	    COMMENT ON COLUMN %I.product_categories.state IS 
 	    ''0=Inactivo, 1=Activo, 2=Archivado'';
+	', tenant_name);
+
+	EXECUTE format('
+	    COMMENT ON COLUMN %I.product_categories.sku_prefix IS 
+	    ''Prefijo SKU. Si NULL, se deriva del título (3 letras). Sin categoría: tenants.sku_prefix'';
 	', tenant_name);
 	
 	

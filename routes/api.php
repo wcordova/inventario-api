@@ -61,6 +61,7 @@ Route::group([
 
 
     Route::get("products/config",[ProductController::class,"config"]);
+    Route::get("products/next-sku",[ProductController::class,"next_sku"]);
     Route::post("products/index",[ProductController::class,"index"]);
     Route::post("products/import-excel",[ProductController::class,'import_excel']);
     Route::post("products/{id}",[ProductController::class,'update']);

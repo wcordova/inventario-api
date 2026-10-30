@@ -12,12 +12,14 @@ use App\Models\Config\ProductCategorie;
 use Illuminate\Database\Eloquent\Model;
 use Maatwebsite\Excel\Concerns\ToModel;
 use App\Models\Product\ProductWarehouse;
+use App\Services\ProductSkuService;
 use Maatwebsite\Excel\Concerns\Importable;
 use Maatwebsite\Excel\Concerns\SkipsEmptyRows;
 use Maatwebsite\Excel\Concerns\SkipsFailures;
 use Maatwebsite\Excel\Concerns\SkipsOnFailure;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithValidation;
+use RuntimeException;
 
 class ImportExcelProducts implements ToModel, WithHeadingRow, WithValidation, SkipsOnFailure, SkipsEmptyRows
 {
@@ -32,7 +34,7 @@ class ImportExcelProducts implements ToModel, WithHeadingRow, WithValidation, Sk
         $nombre = trim((string) ($row['nombre_producto'] ?? ''));
         $sku = trim((string) ($row['sku'] ?? ''));
 
-        if ($nombre === '' && $sku === '') {
+        if ($nombre === '') {
             return null;
         }
 
@@ -59,6 +61,44 @@ class ImportExcelProducts implements ToModel, WithHeadingRow, WithValidation, Sk
             return null;
         }
 
+        $skuService = app(ProductSkuService::class);
+        $productBySku = $sku !== '' ? Product::where('sku', $sku)->first() : null;
+        $productByTitle = Product::where('title', $nombre)->first();
+
+        // Mismo título, distinto SKU → conflicto
+        if ($productByTitle && $productBySku && $productByTitle->id !== $productBySku->id) {
+            $this->skipped[] = [
+                'sku' => $sku,
+                'nombre_producto' => $nombre,
+                'reason' => 'Ya existe un producto con ese nombre y otro SKU',
+            ];
+
+            return null;
+        }
+
+        // Si no hay SKU pero sí existe por nombre → actualizar ese producto
+        if (!$productBySku && $productByTitle) {
+            $productBySku = $productByTitle;
+            $sku = $productByTitle->sku;
+        }
+
+        try {
+            $sku = $skuService->resolve($sku === '' ? null : $sku, $product_categorie->id);
+        } catch (RuntimeException $e) {
+            $this->skipped[] = [
+                'sku' => $sku,
+                'nombre_producto' => $nombre,
+                'reason' => $e->getMessage(),
+            ];
+
+            return null;
+        }
+
+        // Re-buscar por SKU resuelto (por si se generó o se reutilizó)
+        if (!$productBySku) {
+            $productBySku = Product::where('sku', $sku)->first();
+        }
+
         $disponibilidad = $this->mapDisponibilidad($row['disponibilidad'] ?? null);
         $tax_selected = $this->mapTaxSelected($row['tipo_impuesto'] ?? null);
         $is_gift = Str::upper(trim((string) ($row['es_regalo'] ?? 'NO'))) === 'SI' ? 2 : 1;
@@ -69,20 +109,6 @@ class ImportExcelProducts implements ToModel, WithHeadingRow, WithValidation, Sk
         $imagen = trim((string) ($row['imagen'] ?? ''));
         $stock = (float) ($row['stock'] ?? 0);
         $umbral = (float) ($row['umbral'] ?? 0);
-
-        $productBySku = Product::where('sku', $sku)->first();
-        $productByTitle = Product::where('title', $nombre)->first();
-
-        // Mismo título, distinto SKU → conflicto
-        if ($productByTitle && (!$productBySku || $productByTitle->id !== $productBySku->id)) {
-            $this->skipped[] = [
-                'sku' => $sku,
-                'nombre_producto' => $nombre,
-                'reason' => 'Ya existe un producto con ese nombre y otro SKU',
-            ];
-
-            return null;
-        }
 
         $payload = [
             'title' => $nombre,
@@ -114,7 +140,6 @@ class ImportExcelProducts implements ToModel, WithHeadingRow, WithValidation, Sk
                 'stock_set' => $stock,
             ];
 
-            // Ya existe: no crear otro modelo
             return null;
         }
 
@@ -149,7 +174,7 @@ class ImportExcelProducts implements ToModel, WithHeadingRow, WithValidation, Sk
     {
         return [
             'nombre_producto' => ['required'],
-            'sku' => ['required'],
+            'sku' => ['nullable'],
             'categoria' => ['required'],
             'precio_general' => ['required', 'numeric'],
             'precio_empresa' => ['required', 'numeric'],
@@ -173,10 +198,6 @@ class ImportExcelProducts implements ToModel, WithHeadingRow, WithValidation, Sk
         ];
     }
 
-    /**
-     * 1 = Vender/Atender sin stock (permite venta pendiente)
-     * 2 = No vender/atender sin stock (exige stock suficiente)
-     */
     private function mapDisponibilidad(mixed $value): int
     {
         $v = Str::upper(trim((string) $value));
@@ -207,7 +228,6 @@ class ImportExcelProducts implements ToModel, WithHeadingRow, WithValidation, Sk
             ->first();
 
         if ($existing) {
-            // Reimporta: deja el stock en el valor del Excel (carga maestra), no suma
             $existing->update([
                 'stock' => $stock,
                 'umbral' => $umbral,
