@@ -7,129 +7,100 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 28px 32px;
-      color: #1f2937;
+      padding: 16px 18px;
+      color: #111;
       font-family: DejaVu Sans, Helvetica, Arial, sans-serif;
-      font-size: 11px;
-      line-height: 1.45;
+      font-size: 9px;
+      line-height: 1.3;
     }
-    .muted { color: #6b7280; }
-    .bold { font-weight: bold; }
+    table { width: 100%; border-collapse: collapse; }
+    td, th { vertical-align: top; }
     .right { text-align: right; }
     .center { text-align: center; }
+    .muted { color: #777; }
+    .bold { font-weight: bold; }
+    .nowrap { white-space: nowrap; }
 
-    .header-table { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
-    .header-table td { vertical-align: middle; padding: 0; }
-    .logo { max-height: 72px; max-width: 180px; }
-    .doc-badge {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 4px;
-      background: {{ $sale->state_sale == 1 ? '#ecfdf5' : '#eff6ff' }};
-      color: {{ $sale->state_sale == 1 ? '#047857' : '#1d4ed8' }};
-      font-size: 10px;
+    .top td { padding: 0; vertical-align: middle; }
+    .logo { max-height: 42px; max-width: 120px; }
+    .brand {
+      font-size: 12px;
       font-weight: bold;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+      margin: 0;
+      line-height: 1.2;
     }
-    .doc-number { font-size: 18px; font-weight: bold; margin-top: 6px; color: #111827; }
-    .company-name { font-size: 14px; font-weight: bold; color: #111827; margin: 0 0 4px; }
-    .company-meta { color: #6b7280; font-size: 10px; margin: 0; line-height: 1.5; }
-
-    .divider {
-      border: 0;
-      border-top: 1.5px solid #e5e7eb;
-      margin: 14px 0;
-    }
-    .divider-strong {
-      border: 0;
-      border-top: 2px solid #111827;
-      margin: 10px 0 16px;
-    }
-
-    .section-title {
-      font-size: 10px;
+    .brand-meta { margin: 1px 0 0; color: #666; font-size: 8px; }
+    .doc-title {
+      font-size: 11px;
       font-weight: bold;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: #6b7280;
-      margin: 0 0 8px;
+      letter-spacing: 0.5px;
+      margin: 0;
+    }
+    .doc-id { font-size: 14px; font-weight: bold; margin: 2px 0 0; }
+    .doc-date { margin: 2px 0 0; color: #666; font-size: 8px; }
+
+    .rule {
+      border: 0;
+      border-top: 1px solid #111;
+      margin: 8px 0;
+    }
+    .rule-light {
+      border: 0;
+      border-top: 1px solid #ddd;
+      margin: 6px 0;
     }
 
-    .info-table { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
-    .info-table td {
-      vertical-align: top;
-      padding: 3px 8px 3px 0;
-      width: 50%;
-    }
-    .label { color: #6b7280; font-size: 9px; text-transform: uppercase; letter-spacing: 0.03em; }
-    .value { color: #111827; font-size: 11px; margin-top: 1px; }
+    .meta td { padding: 1px 8px 1px 0; }
+    .meta .k { color: #888; font-size: 7.5px; text-transform: uppercase; letter-spacing: 0.3px; }
+    .meta .v { font-size: 9px; margin-top: 0; }
 
-    .items {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 8px;
-      margin-bottom: 16px;
-    }
+    .items { margin-top: 4px; }
     .items thead th {
-      text-align: left;
-      font-size: 9px;
+      font-size: 7.5px;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: #6b7280;
-      border-bottom: 1.5px solid #d1d5db;
-      padding: 8px 6px;
-      background: #f9fafb;
+      letter-spacing: 0.3px;
+      color: #555;
+      border-bottom: 1px solid #111;
+      padding: 3px 4px;
+      text-align: left;
+      font-weight: bold;
     }
     .items thead th.right { text-align: right; }
     .items tbody td {
-      padding: 9px 6px;
-      border-bottom: 1px solid #f3f4f6;
-      vertical-align: top;
+      padding: 3px 4px;
+      border-bottom: 1px solid #eee;
+      font-size: 8.5px;
+      vertical-align: middle;
     }
-    .items tbody tr:nth-child(even) td { background: #fcfcfd; }
-    .item-title { font-weight: bold; color: #111827; }
-    .item-meta { color: #6b7280; font-size: 9px; margin-top: 2px; }
+    .items tbody tr:last-child td { border-bottom: 1px solid #ccc; }
+    .prod { font-weight: bold; }
+    .prod-sub { color: #777; font-size: 7.5px; }
 
-    .totals-wrap { width: 100%; border-collapse: collapse; margin-top: 8px; }
-    .totals-wrap td { vertical-align: top; }
-    .payment-box {
-      width: 55%;
-      padding: 10px 12px;
-      background: #f9fafb;
-      border: 1px solid #e5e7eb;
-      border-radius: 4px;
-    }
-    .totals-box {
-      width: 42%;
-      margin-left: auto;
-      border-collapse: collapse;
-    }
-    .totals-box td {
-      padding: 5px 0;
+    .foot { margin-top: 6px; }
+    .foot td { vertical-align: top; }
+    .pay { font-size: 8px; color: #444; line-height: 1.4; padding-right: 10px; }
+    .totals { width: 190px; margin-left: auto; }
+    .totals td { padding: 1.5px 0; font-size: 8.5px; }
+    .totals .sum td {
+      border-top: 1px solid #111;
+      padding-top: 4px;
       font-size: 11px;
-    }
-    .totals-box .total-row td {
-      border-top: 1.5px solid #111827;
-      padding-top: 8px;
-      font-size: 13px;
       font-weight: bold;
-      color: #111827;
     }
-    .accent { color: #b91c1c; }
 
     .notes {
-      margin-top: 22px;
-      padding-top: 10px;
-      border-top: 1px dashed #d1d5db;
-      color: #4b5563;
-      font-size: 10px;
+      margin-top: 8px;
+      padding-top: 4px;
+      border-top: 1px dashed #ccc;
+      font-size: 8px;
+      color: #555;
     }
     .footer {
-      margin-top: 28px;
+      margin-top: 10px;
       text-align: center;
-      color: #9ca3af;
-      font-size: 9px;
+      color: #aaa;
+      font-size: 7px;
     }
   </style>
 </head>
@@ -141,163 +112,157 @@
   $tenantAddress = $tenant->direccion ?? null;
   $tenantEmail = $tenant->email ?? null;
   $tenantPhone = $tenant->phone ?? null;
+  $ivaTotal = (float) ($sale->igv ?? $sale->sale_details->sum('igv'));
+  $subtotalNeto = (float) ($sale->subtotal ?? $sale->sale_details->sum('subtotal'));
+  $seller = trim(($sale->user->name ?? '').' '.($sale->user->surname ?? ''));
 @endphp
 
-  <table class="header-table">
+  <table class="top">
     <tr>
-      <td style="width: 55%;">
+      <td style="width: 58%;">
         @if($logo_src)
           <img class="logo" src="{{ $logo_src }}" alt="{{ $tenantName }}">
-        @else
-          <p class="company-name">{{ $tenantName }}</p>
         @endif
-        <p class="company-name" style="margin-top: 8px;">{{ $tenantName }}</p>
-        <p class="company-meta">
-          @if($tenantNit) NIT: {{ $tenantNit }}<br>@endif
-          @if($tenantAddress) {{ $tenantAddress }}<br>@endif
-          @if($tenantEmail) {{ $tenantEmail }}@endif
-          @if($tenantEmail && $tenantPhone) · @endif
-          @if($tenantPhone) {{ $tenantPhone }}@endif
+        <p class="brand">{{ $tenantName }}</p>
+        <p class="brand-meta">
+          @if($tenantNit) NIT {{ $tenantNit }}@endif
+          @if($tenantNit && ($tenantAddress || $tenantPhone || $tenantEmail)) · @endif
+          @if($tenantAddress){{ $tenantAddress }}@endif
+          @if($tenantAddress && ($tenantPhone || $tenantEmail)) · @endif
+          @if($tenantPhone){{ $tenantPhone }}@endif
+          @if($tenantPhone && $tenantEmail) · @endif
+          @if($tenantEmail){{ $tenantEmail }}@endif
         </p>
       </td>
-      <td class="right" style="width: 45%;">
-        <span class="doc-badge">{{ $docLabel }}</span>
-        <div class="doc-number">#{{ $sale->id }}</div>
-        <p class="muted" style="margin: 6px 0 0;">
-          Fecha: <strong>{{ $sale->created_at->format('d/m/Y') }}</strong>
-          @if($sale->created_at)
-            <br><span style="font-size: 10px;">{{ $sale->created_at->format('h:i A') }}</span>
-          @endif
-        </p>
+      <td class="right" style="width: 42%;">
+        <p class="doc-title">{{ $docLabel }}</p>
+        <div class="doc-id">#{{ $sale->id }}</div>
+        <p class="doc-date">{{ $sale->created_at->format('d/m/Y H:i') }}</p>
       </td>
     </tr>
   </table>
 
-  <hr class="divider-strong">
+  <hr class="rule">
 
-  <p class="section-title">Datos del cliente</p>
-  <table class="info-table">
+  <table class="meta">
     <tr>
-      <td>
-        <div class="label">Cliente</div>
-        <div class="value bold">{{ $sale->client->full_name }}</div>
+      <td style="width: 34%;">
+        <div class="k">Cliente</div>
+        <div class="v bold">{{ $sale->client->full_name }}</div>
+        <div class="v muted">{{ $sale->client->type_client == 1 ? 'Final' : 'Empresa' }}</div>
       </td>
-      <td>
-        <div class="label">{{ $sale->client->type_document }}</div>
-        <div class="value">{{ $sale->client->n_document }}</div>
+      <td style="width: 22%;">
+        <div class="k">{{ $sale->client->type_document }}</div>
+        <div class="v">{{ $sale->client->n_document }}</div>
+        <div class="v muted">{{ $sale->client->phone ?: '—' }}</div>
+      </td>
+      <td style="width: 22%;">
+        <div class="k">Sucursal</div>
+        <div class="v">{{ $sale->sucursale->name ?? '—' }}</div>
+      </td>
+      <td style="width: 22%;">
+        <div class="k">Vendedor</div>
+        <div class="v">{{ $seller ?: '—' }}</div>
       </td>
     </tr>
-    <tr>
-      <td>
-        <div class="label">Tipo</div>
-        <div class="value">{{ $sale->client->type_client == 1 ? 'Cliente final' : 'Cliente empresa' }}</div>
-      </td>
-      <td>
-        <div class="label">Teléfono</div>
-        <div class="value">{{ $sale->client->phone ?: '—' }}</div>
-      </td>
-    </tr>
-    <tr>
-      <td colspan="2">
-        <div class="label">Dirección</div>
-        <div class="value">{{ $sale->client->address ?: '—' }}</div>
-      </td>
-    </tr>
+    @if($sale->client->address)
+      <tr>
+        <td colspan="4" style="padding-top: 3px;">
+          <span class="k">Dir.</span>
+          <span class="v">{{ $sale->client->address }}</span>
+        </td>
+      </tr>
+    @endif
   </table>
 
-  <hr class="divider">
+  <hr class="rule-light">
 
-  <p class="section-title">Atención</p>
-  <table class="info-table">
-    <tr>
-      <td>
-        <div class="label">Sucursal</div>
-        <div class="value">{{ $sale->sucursale->name ?? '—' }}</div>
-        <div class="muted" style="font-size: 10px;">{{ $sale->sucursale->address ?? '' }}</div>
-      </td>
-      <td>
-        <div class="label">Vendedor</div>
-        <div class="value">{{ trim(($sale->user->name ?? '').' '.($sale->user->surname ?? '')) }}</div>
-        <div class="muted" style="font-size: 10px;">{{ $sale->user->phone ?? '' }}</div>
-      </td>
-    </tr>
-  </table>
-
-  <hr class="divider">
-
-  <p class="section-title">Detalle</p>
   <table class="items">
     <thead>
       <tr>
-        <th style="width: 48px;">Cant.</th>
-        <th>Descripción</th>
-        <th class="right" style="width: 95px;">Subtotal</th>
-        <th class="right" style="width: 95px;">Total</th>
+        <th style="width: 18px;">#</th>
+        <th>Producto</th>
+        <th class="right" style="width: 28px;">Cant</th>
+        <th class="right" style="width: 58px;">P. unit</th>
+        <th class="right" style="width: 48px;">Desc</th>
+        <th class="right" style="width: 52px;">IVA</th>
+        <th class="right" style="width: 62px;">Total</th>
       </tr>
     </thead>
     <tbody>
-      @forelse ($sale->sale_details as $sale_detail)
+      @forelse ($sale->sale_details as $i => $d)
+        @php $ivaRate = optional($d->product)->importe_iva; @endphp
         <tr>
-          <td>{{ $sale_detail->quantity }}</td>
+          <td class="muted">{{ $i + 1 }}</td>
           <td>
-            <div class="item-title">{{ $sale_detail->product->title ?? 'Producto' }}</div>
-            <div class="item-meta">
-              @if(optional($sale_detail->product->product_categorie)->title)
-                {{ $sale_detail->product->product_categorie->title }}
-              @endif
-              @if($sale_detail->description)
-                @if(optional($sale_detail->product->product_categorie)->title) · @endif
-                {{ $sale_detail->description }}
-              @endif
-            </div>
+            <span class="prod">{{ $d->product->title ?? 'Producto' }}</span>
+            @if(optional($d->product)->sku || $ivaRate !== null || $d->description)
+              <div class="prod-sub">
+                @if(optional($d->product)->sku){{ $d->product->sku }}@endif
+                @if(optional($d->product)->sku && $ivaRate !== null) · @endif
+                @if($ivaRate !== null)IVA {{ number_format((float) $ivaRate, 0) }}%@endif
+                @if($d->description)
+                  @if(optional($d->product)->sku || $ivaRate !== null) · @endif
+                  {{ $d->description }}
+                @endif
+              </div>
+            @endif
           </td>
-          <td class="right">{{ number_format((float) $sale_detail->subtotal, 2) }} GTQ</td>
-          <td class="right bold">{{ number_format((float) $sale_detail->total, 2) }} GTQ</td>
+          <td class="right">{{ $d->quantity }}</td>
+          <td class="right nowrap">{{ number_format((float) $d->price_unit, 2) }}</td>
+          <td class="right nowrap">{{ number_format((float) $d->discount, 2) }}</td>
+          <td class="right nowrap">{{ number_format((float) $d->igv, 2) }}</td>
+          <td class="right nowrap bold">{{ number_format((float) $d->total, 2) }}</td>
         </tr>
       @empty
         <tr>
-          <td colspan="4" class="center muted">Sin detalle</td>
+          <td colspan="7" class="center muted">Sin detalle</td>
         </tr>
       @endforelse
     </tbody>
   </table>
 
-  <table class="totals-wrap">
+  <table class="foot">
     <tr>
-      <td style="width: 55%; padding-right: 12px;">
-        <div class="payment-box">
-          <div class="label">Método de pago</div>
-          <div class="value" style="margin-top: 4px;">
-            @if ($sale->first_payment)
-              {{ $sale->first_payment->method_payment }}
-              — {{ number_format((float) $sale->first_payment->amount, 2) }} GTQ
-            @else
-              —
-            @endif
-          </div>
-          <div class="label" style="margin-top: 10px;">Fecha de entrega</div>
-          <div class="value" style="margin-top: 4px;">
-            {{ $sale->date_validation ? \Carbon\Carbon::parse($sale->date_validation)->format('d/m/Y h:i A') : '—' }}
-          </div>
+      <td style="width: 58%;">
+        <div class="pay">
+          <span class="bold">Pago:</span>
+          @if ($sale->first_payment)
+            {{ $sale->first_payment->method_payment }}
+            {{ number_format((float) $sale->first_payment->amount, 2) }} GTQ
+          @else
+            —
+          @endif
+          <br>
+          <span class="bold">Entrega:</span>
+          {{ $sale->date_validation ? \Carbon\Carbon::parse($sale->date_validation)->format('d/m/Y H:i') : '—' }}
         </div>
       </td>
-      <td style="width: 45%;">
-        <table class="totals-box">
+      <td style="width: 42%;">
+        <table class="totals">
           <tr>
-            <td class="muted">Descuento</td>
-            <td class="right">− {{ number_format((float) $sale->discount, 2) }} GTQ</td>
+            <td class="muted">Subtotal</td>
+            <td class="right">{{ number_format($subtotalNeto, 2) }}</td>
           </tr>
           <tr>
-            <td class="muted">Adelantado</td>
-            <td class="right">{{ number_format((float) $sale->paid_out, 2) }} GTQ</td>
+            <td class="muted">IVA</td>
+            <td class="right">{{ number_format($ivaTotal, 2) }}</td>
+          </tr>
+          <tr>
+            <td class="muted">Descuento</td>
+            <td class="right">−{{ number_format((float) $sale->discount, 2) }}</td>
+          </tr>
+          <tr class="sum">
+            <td>Total GTQ</td>
+            <td class="right">{{ number_format((float) $sale->total, 2) }}</td>
+          </tr>
+          <tr>
+            <td class="muted">Adelanto</td>
+            <td class="right">{{ number_format((float) $sale->paid_out, 2) }}</td>
           </tr>
           <tr>
             <td class="muted">Saldo</td>
-            <td class="right">{{ number_format((float) $sale->debt, 2) }} GTQ</td>
-          </tr>
-          <tr class="total-row">
-            <td>Total</td>
-            <td class="right accent">{{ number_format((float) $sale->total, 2) }} GTQ</td>
+            <td class="right bold">{{ number_format((float) $sale->debt, 2) }}</td>
           </tr>
         </table>
       </td>
@@ -305,13 +270,9 @@
   </table>
 
   @if($sale->description)
-    <div class="notes">
-      <span class="bold">Anotaciones:</span> {{ $sale->description }}
-    </div>
+    <div class="notes"><span class="bold">Nota:</span> {{ $sale->description }}</div>
   @endif
 
-  <div class="footer">
-    Documento generado automáticamente · {{ $tenantName }} · {{ now()->format('d/m/Y H:i') }}
-  </div>
+  <div class="footer">{{ $tenantName }} · {{ now()->format('d/m/Y H:i') }}</div>
 </body>
 </html>
