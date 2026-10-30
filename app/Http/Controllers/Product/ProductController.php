@@ -116,10 +116,30 @@ class ProductController extends Controller
         $request->validate([
             "excel" => 'required|file|mimes:xls,xlsx,csv'
         ]);
-        $path = $request->file("excel");
-        $data = Excel::import(new ImportExcelProducts,$path);
+        $import = new ImportExcelProducts;
+        Excel::import($import, $request->file("excel"));
+
+        $failures = collect($import->failures())->map(function ($failure) {
+            return [
+                "row" => $failure->row(),
+                "attribute" => $failure->attribute(),
+                "errors" => $failure->errors(),
+                "values" => $failure->values(),
+            ];
+        })->values();
+
         return response()->json([
-            "message" => 200
+            "message" => 200,
+            "created" => count($import->created),
+            "updated" => count($import->updated),
+            "skipped" => count($import->skipped),
+            "validation_failures" => $failures->count(),
+            "details" => [
+                "created" => $import->created,
+                "updated" => $import->updated,
+                "skipped" => $import->skipped,
+                "validation_failures" => $failures,
+            ],
         ]);
     }
 

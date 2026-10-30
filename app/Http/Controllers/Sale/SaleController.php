@@ -252,6 +252,20 @@ class SaleController extends Controller
                                                             ->where("warehouse_id",$sale_detail["warehouse_id"])
                                                             ->where("unit_id",$sale_detail["unit_id"])
                                                             ->first();
+
+                    $product = Product::find($sale_detail["product"]["id"]);
+                    $availableStock = $warehouse_product ? (float) $warehouse_product->stock : 0;
+                    $requestedQty = (float) $sale_detail["quantity"];
+
+                    // disponibilidad=2 => No vender sin stock (bloquear si no alcanza)
+                    if ($product && (int) $product->disponibilidad === 2 && $availableStock < $requestedQty) {
+                        DB::rollBack();
+                        return response()->json([
+                            "message" => 403,
+                            "message_text" => "Stock insuficiente para '{$product->title}'. Disponible: {$availableStock}, solicitado: {$requestedQty}",
+                        ], 403);
+                    }
+
                     if($warehouse_product && $warehouse_product->stock >= $sale_detail["quantity"]){//ENTREGA COMPLETE
                         $state_attention = 3;
                         $quantity = $sale_detail["quantity"];

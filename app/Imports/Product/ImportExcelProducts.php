@@ -13,115 +13,238 @@ use Illuminate\Database\Eloquent\Model;
 use Maatwebsite\Excel\Concerns\ToModel;
 use App\Models\Product\ProductWarehouse;
 use Maatwebsite\Excel\Concerns\Importable;
-use Maatwebsite\Excel\Concerns\SkipsErrors;
+use Maatwebsite\Excel\Concerns\SkipsEmptyRows;
+use Maatwebsite\Excel\Concerns\SkipsFailures;
+use Maatwebsite\Excel\Concerns\SkipsOnFailure;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithValidation;
 
-class ImportExcelProducts implements ToModel,WithHeadingRow,WithValidation
+class ImportExcelProducts implements ToModel, WithHeadingRow, WithValidation, SkipsOnFailure, SkipsEmptyRows
 {
-    use Importable,SkipsErrors;
+    use Importable, SkipsFailures;
+
+    public array $created = [];
+    public array $updated = [];
+    public array $skipped = [];
 
     public function model(array $row): ?Model
     {
+        $nombre = trim((string) ($row['nombre_producto'] ?? ''));
+        $sku = trim((string) ($row['sku'] ?? ''));
 
-
-        // 1.- ES CREAR EL PRODUCTO
-
-        $product_categorie = ProductCategorie::where("title","ilike",Str::lower($row["categoria"]))->first();
-
-        $warehouse = Warehouse::where("name","ilike",Str::lower($row["almacen"]))->first();
-        $unit = Unit::where("name","ilike",Str::lower($row["unidad_almacen"]))->first();
-        $sucursale = Sucursale::where("name","ilike",Str::lower($row["sucursal"]))->first();
-        $unit_price = Unit::where("name","ilike",Str::lower($row["unidad_precio"]))->first();
-
-        $product_title = Product::where("title",$row["nombre_producto"])->first();
-        $product_sku = Product::where("title",$row["sku"])->first();
-        if(!$product_categorie || !$warehouse || !$unit || !$sucursale || !$unit_price || $product_title || $product_sku){
-            return Product::first();
+        if ($nombre === '' && $sku === '') {
+            return null;
         }
-        $disponibilidad = 1;
-        switch (Str::upper($row["disponibilidad"])) {
-            case 'ATENDER SIN STOCK':
-                $disponibilidad = 1;
-                break;
-            case 'NO ATENDER SIN STOCK':
-                $disponibilidad = 2;
-                break;
-            default:
-                $disponibilidad = 1;
-                break;
+
+        $product_categorie = ProductCategorie::where('title', 'ilike', Str::lower((string) ($row['categoria'] ?? '')))->first();
+        $warehouse = Warehouse::where('name', 'ilike', Str::lower((string) ($row['almacen'] ?? '')))->first();
+        $unit = Unit::where('name', 'ilike', Str::lower((string) ($row['unidad_almacen'] ?? '')))->first();
+        $sucursale = Sucursale::where('name', 'ilike', Str::lower((string) ($row['sucursal'] ?? '')))->first();
+        $unit_price = Unit::where('name', 'ilike', Str::lower((string) ($row['unidad_precio'] ?? '')))->first();
+
+        $missing = [];
+        if (!$product_categorie) $missing[] = 'categoria';
+        if (!$warehouse) $missing[] = 'almacen';
+        if (!$unit) $missing[] = 'unidad_almacen';
+        if (!$sucursale) $missing[] = 'sucursal';
+        if (!$unit_price) $missing[] = 'unidad_precio';
+
+        if ($missing) {
+            $this->skipped[] = [
+                'sku' => $sku,
+                'nombre_producto' => $nombre,
+                'reason' => 'No se encontraron: ' . implode(', ', $missing),
+            ];
+
+            return null;
         }
-        $tax_selected = 1;
-        switch (Str::upper($row["tipo_impuesto"])) {
-            case 'SUJETO A IMPUESTO':
-                $tax_selected = 1;
-                break;
-            case 'LIBRE DE IMPUESTO':
-                $tax_selected = 2;
-                break;
-            default:
-                $tax_selected = 1;
-                break;
+
+        $disponibilidad = $this->mapDisponibilidad($row['disponibilidad'] ?? null);
+        $tax_selected = $this->mapTaxSelected($row['tipo_impuesto'] ?? null);
+        $is_gift = Str::upper(trim((string) ($row['es_regalo'] ?? 'NO'))) === 'SI' ? 2 : 1;
+        $state = Str::upper(trim((string) ($row['estado'] ?? 'ACTIVO'))) === 'ACTIVO' ? 1 : 2;
+        $descuento = $row['descuento'] ?? null;
+        $is_discount = ($descuento !== null && $descuento !== '' && (float) $descuento > 0) ? 2 : 1;
+        $type_client = Str::upper(trim((string) ($row['tipo_de_cliente'] ?? ''))) === 'CLIENTE FINAL' ? 1 : 2;
+        $imagen = trim((string) ($row['imagen'] ?? ''));
+        $stock = (float) ($row['stock'] ?? 0);
+        $umbral = (float) ($row['umbral'] ?? 0);
+
+        $productBySku = Product::where('sku', $sku)->first();
+        $productByTitle = Product::where('title', $nombre)->first();
+
+        // Mismo título, distinto SKU → conflicto
+        if ($productByTitle && (!$productBySku || $productByTitle->id !== $productBySku->id)) {
+            $this->skipped[] = [
+                'sku' => $sku,
+                'nombre_producto' => $nombre,
+                'reason' => 'Ya existe un producto con ese nombre y otro SKU',
+            ];
+
+            return null;
         }
-        $PRODUCT = Product::create([
-            "title" => $row["nombre_producto"],
-            "sku" => $row["sku"],
-            "imagen" => $row["imagen"],
-            "product_categorie_id" => $product_categorie->id,
-            "price_general" => $row["precio_general"],
-            "price_company" => $row["precio_empresa"],
-            "description" => $row["descripcion"],
-            "is_discount" => $row["descuento"] ? 2 : 1,
-            "max_discount" =>$row["descuento"] ? $row["descuento"] : 0,
-            "is_gift" => $row["es_regalo"] == 'SI' ? 2 : 1,
-            "disponibilidad" => $disponibilidad,
-            "state" => $row["estado"] == 'ACTIVO' ? 1 : 2,
-            "warranty_day" => $row["dias_garantia"],
-            "tax_selected" => $tax_selected,
-            "importe_iva" => $row["importe_iva"],
+
+        $payload = [
+            'title' => $nombre,
+            'sku' => $sku,
+            'imagen' => $imagen !== '' ? $imagen : ($productBySku->imagen ?? ''),
+            'product_categorie_id' => $product_categorie->id,
+            'price_general' => $row['precio_general'],
+            'price_company' => $row['precio_empresa'],
+            'description' => $row['descripcion'] ?? '',
+            'is_discount' => $is_discount,
+            'max_discount' => $is_discount === 2 ? (float) $descuento : 0,
+            'is_gift' => $is_gift,
+            'disponibilidad' => $disponibilidad,
+            'state' => $state,
+            'warranty_day' => (int) ($row['dias_garantia'] ?? 0),
+            'tax_selected' => $tax_selected,
+            'importe_iva' => $row['importe_iva'] ?? 0,
+        ];
+
+        if ($productBySku) {
+            $productBySku->update($payload);
+            $this->upsertWarehouse($productBySku->id, $warehouse->id, $unit->id, $stock, $umbral);
+            $this->upsertWallet($productBySku->id, $type_client, $sucursale->id, $unit_price->id, (float) $row['precio']);
+
+            $this->updated[] = [
+                'sku' => $sku,
+                'nombre_producto' => $nombre,
+                'product_id' => $productBySku->id,
+                'stock_set' => $stock,
+            ];
+
+            // Ya existe: no crear otro modelo
+            return null;
+        }
+
+        $product = Product::create($payload);
+
+        ProductWarehouse::create([
+            'product_id' => $product->id,
+            'warehouse_id' => $warehouse->id,
+            'unit_id' => $unit->id,
+            'stock' => $stock,
+            'umbral' => $umbral,
         ]);
-        // 2. CREAR LA EXISTENCIA DEL PRODUCTO
-        $PRODUCT_WAREHOUSE = ProductWarehouse::create([
-            "product_id" => $PRODUCT->id,
-            "warehouse_id" => $warehouse->id,
-            "unit_id" => $unit->id,
-            "stock" => $row["stock"],
-            "umbral" => $row["umbral"]
+
+        ProductWallet::create([
+            'product_id' => $product->id,
+            'type_client' => $type_client,
+            'sucursale_id' => $sucursale->id,
+            'unit_id' => $unit_price->id,
+            'price' => (float) $row['precio'],
         ]);
-        // 3. CREAR UN PRECIO MULTIPLE DEL PRODUCTO
-        $PRODUCT_PRICE_MULTITPLE = ProductWallet::create([
-            "product_id" => $PRODUCT->id,
-            "type_client" => Str::upper($row["tipo_de_cliente"]) == 'CLIENTE FINAL' ? 1 : 2,
-            "sucursale_id" => $sucursale->id,
-            "unit_id" => $unit_price->id,
-            "price" => $row["precio"]
-        ]);
-        return $PRODUCT;
+
+        $this->created[] = [
+            'sku' => $sku,
+            'nombre_producto' => $nombre,
+            'product_id' => $product->id,
+        ];
+
+        return $product;
     }
 
-    public function  rules() : array 
+    public function rules(): array
     {
         return [
-            "*.nombre_producto" => ['required'],
-            "*.sku" => ['required'],
-            "*.categoria" => ['required'],
-            "*.imagen" => ['required'],
-            "*.precio_general" => ['required'],
-            "*.precio_empresa" => ['required'],
-            "*.descripcion" => ['required'],
-            "*.tipo_impuesto" => ['required'],
-            "*.importe_iva" => ['required'],
-            "*.estado" => ['required'],
-            "*.dias_garantia" => ['required'],
-            "*.disponibilidad" => ['required'],
-            "*.unidad_almacen" => ['required'],
-            "*.almacen" => ['required'],
-            "*.stock" => ['required'],
-            "*.umbral" => ['required'],
-            "*.sucursal" => ['required'],
-            "*.unidad_precio" => ['required'],
-            "*.tipo_de_cliente" => ['required'],
-            "*.precio" => ['required'],
+            'nombre_producto' => ['required'],
+            'sku' => ['required'],
+            'categoria' => ['required'],
+            'precio_general' => ['required', 'numeric'],
+            'precio_empresa' => ['required', 'numeric'],
+            'descripcion' => ['nullable'],
+            'tipo_impuesto' => ['required'],
+            'importe_iva' => ['required', 'numeric'],
+            'estado' => ['required'],
+            'dias_garantia' => ['required', 'numeric'],
+            'disponibilidad' => ['required'],
+            'unidad_almacen' => ['required'],
+            'almacen' => ['required'],
+            'stock' => ['required', 'numeric'],
+            'umbral' => ['required', 'numeric'],
+            'sucursal' => ['required'],
+            'unidad_precio' => ['required'],
+            'tipo_de_cliente' => ['required'],
+            'precio' => ['required', 'numeric'],
+            'imagen' => ['nullable'],
+            'es_regalo' => ['nullable'],
+            'descuento' => ['nullable'],
         ];
+    }
+
+    /**
+     * 1 = Vender/Atender sin stock (permite venta pendiente)
+     * 2 = No vender/atender sin stock (exige stock suficiente)
+     */
+    private function mapDisponibilidad(mixed $value): int
+    {
+        $v = Str::upper(trim((string) $value));
+        $v = Str::of($v)->replace('_', ' ')->toString();
+
+        return match (true) {
+            in_array($v, ['NO VENDER SIN STOCK', 'NO ATENDER SIN STOCK', '2'], true) => 2,
+            in_array($v, ['VENDER SIN STOCK', 'ATENDER SIN STOCK', '1'], true) => 1,
+            default => 1,
+        };
+    }
+
+    private function mapTaxSelected(mixed $value): int
+    {
+        $v = Str::upper(trim((string) $value));
+
+        return match (true) {
+            in_array($v, ['LIBRE DE IMPUESTO', '2'], true) => 2,
+            default => 1,
+        };
+    }
+
+    private function upsertWarehouse(int $productId, int $warehouseId, int $unitId, float $stock, float $umbral): void
+    {
+        $existing = ProductWarehouse::where('product_id', $productId)
+            ->where('warehouse_id', $warehouseId)
+            ->where('unit_id', $unitId)
+            ->first();
+
+        if ($existing) {
+            // Reimporta: deja el stock en el valor del Excel (carga maestra), no suma
+            $existing->update([
+                'stock' => $stock,
+                'umbral' => $umbral,
+            ]);
+
+            return;
+        }
+
+        ProductWarehouse::create([
+            'product_id' => $productId,
+            'warehouse_id' => $warehouseId,
+            'unit_id' => $unitId,
+            'stock' => $stock,
+            'umbral' => $umbral,
+        ]);
+    }
+
+    private function upsertWallet(int $productId, int $typeClient, int $sucursaleId, int $unitId, float $price): void
+    {
+        $existing = ProductWallet::where('product_id', $productId)
+            ->where('type_client', $typeClient)
+            ->where('sucursale_id', $sucursaleId)
+            ->where('unit_id', $unitId)
+            ->first();
+
+        if ($existing) {
+            $existing->update(['price' => $price]);
+
+            return;
+        }
+
+        ProductWallet::create([
+            'product_id' => $productId,
+            'type_client' => $typeClient,
+            'sucursale_id' => $sucursaleId,
+            'unit_id' => $unitId,
+            'price' => $price,
+        ]);
     }
 }
