@@ -50,6 +50,11 @@ class AuthController extends Controller
         $tenantName = request()->tenant;
         Log::info('Iniciando proceso de login', ['tenant' => $tenantName]);
         $credentials = request(['email', 'password']);
+
+        if (empty($credentials['email']) || empty($credentials['password'])) {
+            return response()->json(['error' => 'Email y password son requeridos'], 422);
+        }
+
         Log::info('Credenciales recibidas:', ['email' => $credentials['email'], 'tenant' => $tenantName]);
   
         try {

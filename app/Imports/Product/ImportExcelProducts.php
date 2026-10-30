@@ -7,26 +7,22 @@ use Illuminate\Support\Str;
 use App\Models\Product\Product;
 use App\Models\Config\Sucursale;
 use App\Models\Config\Warehouse;
-use Illuminate\Support\Collection;
 use App\Models\Product\ProductWallet;
 use App\Models\Config\ProductCategorie;
+use Illuminate\Database\Eloquent\Model;
 use Maatwebsite\Excel\Concerns\ToModel;
 use App\Models\Product\ProductWarehouse;
 use Maatwebsite\Excel\Concerns\Importable;
 use Maatwebsite\Excel\Concerns\SkipsErrors;
-use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithValidation;
 
 class ImportExcelProducts implements ToModel,WithHeadingRow,WithValidation
 {
     use Importable,SkipsErrors;
-    /**
-    * @param array $row
-    *
-    * @return \Illuminate\Database\Eloquent\Model|null
-    */
-    public function model(array $row) {
+
+    public function model(array $row): ?Model
+    {
 
 
         // 1.- ES CREAR EL PRODUCTO
