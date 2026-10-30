@@ -15,6 +15,7 @@
         "league/flysystem-aws-s3-v3": "^3.29",
         "maatwebsite/excel": "^4.0",
         "php-open-source-saver/jwt-auth": "^2.8",
+        "picqer/php-barcode-generator": "^3.3",
         "spatie/laravel-permission": "^6.10|^7.0|^8.0"
     },
     "require-dev": {

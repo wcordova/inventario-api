@@ -21,6 +21,8 @@ use App\Exports\Product\ProductDownloadExcel;
 use App\Http\Resources\Product\ProductResource;
 use App\Http\Resources\Product\ProductCollection;
 use App\Services\ProductSkuService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Picqer\Barcode\BarcodeGeneratorPNG;
 use RuntimeException;
 
 class ProductController extends Controller
@@ -131,6 +133,60 @@ class ProductController extends Controller
                             ->get();
 
         return Excel::download(new ProductDownloadExcel($products),"lista_products.xlsx");
+    }
+
+    /**
+     * PDF hoja carta: etiquetas SKU + código de barras (Code128) en columnas.
+     * Respeta los mismos filtros que el excel de productos.
+     */
+    public function barcodes_pdf(Request $request)
+    {
+        $search = $request->get("search");
+        $categorie_id = $request->get("product_categorie_id");
+        $warehouse_id = $request->get("warehouse_id");
+        $unit_id = $request->get("unit_id");
+        $sucursale_id = $request->get("sucursale_id");
+        $disponibilidad = $request->get("disponibilidad");
+        $is_gift = $request->get("is_gift");
+        $cols = max(2, min(4, (int) $request->get('cols', 3)));
+
+        $products = Product::from("$this->schema.products")
+            ->with('product_categorie')
+            ->filterAdvance($search, $categorie_id, $warehouse_id, $unit_id, $sucursale_id, $disponibilidad, $is_gift)
+            ->whereNotNull('sku')
+            ->where('sku', '<>', '')
+            ->orderBy('sku')
+            ->get(['id', 'title', 'sku', 'product_categorie_id']);
+
+        $generator = new BarcodeGeneratorPNG();
+        $labels = [];
+
+        foreach ($products as $product) {
+            $sku = trim((string) $product->sku);
+            if ($sku === '') {
+                continue;
+            }
+            try {
+                $png = $generator->getBarcode($sku, $generator::TYPE_CODE_128, 1, 36);
+                $barcode = 'data:image/png;base64,'.base64_encode($png);
+            } catch (\Throwable $e) {
+                $barcode = null;
+            }
+            $labels[] = [
+                'sku' => $sku,
+                'title' => $product->title,
+                'categorie' => optional($product->product_categorie)->title,
+                'barcode' => $barcode,
+            ];
+        }
+
+        $pdf = Pdf::loadView('product.pdf_barcodes', [
+            'labels' => $labels,
+            'cols' => $cols,
+            'generated_at' => now(),
+        ])->setPaper('letter', 'portrait');
+
+        return $pdf->stream('productos_codigos_barras.pdf');
     }
 
     public function import_excel(Request $request) {

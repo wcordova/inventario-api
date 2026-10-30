@@ -125,6 +125,7 @@ Route::group([
     });
 });
 Route::get("/products-excel",[ProductController::class,'download_excel']);
+Route::get("/products-barcodes-pdf",[ProductController::class,'barcodes_pdf']);
 Route::get("/sales-excel",[SaleController::class,'download_excel']);
 Route::get("/sales-pdf/{id}",[SaleController::class,'sale_pdf']);
 Route::get("/purchase-pdf/{id}",[PurchaseController::class,'sale_pdf']);
