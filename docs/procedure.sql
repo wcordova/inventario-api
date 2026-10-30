@@ -202,28 +202,21 @@ BEGIN
 	        name VARCHAR(250),
 	        surname VARCHAR(250),
 	        full_name VARCHAR(250) NOT NULL,
-	        phone VARCHAR(35) NOT NULL,
+	        phone VARCHAR(35), -- opcional (alta rápida)
 	        email VARCHAR(250),
-	        type_client SMALLINT DEFAULT 1 NOT NULL, -- 1=Retail, 2=Wholesale (ajustar si aplica)
+	        type_client SMALLINT DEFAULT 1 NOT NULL, -- 1=Final, 2=Empresa
 	        type_document VARCHAR(20) NOT NULL,
 	        n_document VARCHAR(100) NOT NULL,
 	        birth_date TIMESTAMP,
 	        user_id BIGINT NOT NULL,
 	        sucursale_id BIGINT NOT NULL,
-	        state SMALLINT DEFAULT 1 NOT NULL, -- 1=Active, 0=Inactive (si aplica)
-	        ubigeo_region VARCHAR(25) NOT NULL,
-	        ubigeo_provincia VARCHAR(25) NOT NULL,
-	        ubigeo_distrito VARCHAR(25) NOT NULL,
-	        region VARCHAR(100) NOT NULL,
-	        provincia VARCHAR(100) NOT NULL,
-	        distrito VARCHAR(100) NOT NULL,
-	        address VARCHAR(250) NOT NULL,
+	        state SMALLINT DEFAULT 1 NOT NULL,
+	        address VARCHAR(250), -- opcional
 	        gender VARCHAR(4),
 	        created_at TIMESTAMP,
 	        updated_at TIMESTAMP,
 	        deleted_at TIMESTAMP,
 	
-	        -- FOREIGN KEYS (comentadas si aún no existen las tablas referenciadas)
 	        CONSTRAINT fk_client_user FOREIGN KEY (user_id) REFERENCES %I.users(id),
 	        CONSTRAINT fk_client_sucursal FOREIGN KEY (sucursale_id) REFERENCES %I.sucursales(id)
 	    )
@@ -232,11 +225,9 @@ BEGIN
 	-- Índices sugeridos
 	--EXECUTE format('CREATE INDEX idx_%I_clients_user ON %I.clients(user_id);', tenant_name, tenant_name);
 	--EXECUTE format('CREATE INDEX idx_%I_clients_document ON %I.clients(n_document);', tenant_name, tenant_name);
-	--EXECUTE format('CREATE INDEX idx_%I_clients_location ON %I.clients(ubigeo_region, ubigeo_provincia, ubigeo_distrito);', tenant_name, tenant_name);
 	
-	-- Comentarios (opcional pero útil para documentar)
 	EXECUTE format('
-	    COMMENT ON TABLE %I.clients IS ''Clientes registrados con información de contacto, ubicación y segmentación'';', tenant_name);
+	    COMMENT ON TABLE %I.clients IS ''Clientes: mínimo full_name, type_document, n_document; contacto/dirección opcionales'';', tenant_name);
 	
 	EXECUTE format('
 	    COMMENT ON COLUMN %I.clients.type_client IS ''1=Retail, 2=Wholesale'';', tenant_name);
@@ -255,14 +246,14 @@ BEGIN
 	    CREATE TABLE %I.products (
 	        id BIGINT PRIMARY KEY DEFAULT nextval('%I.products_id_seq'),
 	        title VARCHAR(250) NOT NULL,
-	        imagen VARCHAR(250),
+	        imagen VARCHAR(1000), -- archivo local o URL externa
 	        product_categorie_id BIGINT NOT NULL,
 	        price_general DOUBLE PRECISION NOT NULL CHECK (price_general >= 0),
 	        price_company DOUBLE PRECISION NOT NULL CHECK (price_company >= 0),
 	        description TEXT NOT NULL,
-	        is_discount SMALLINT DEFAULT 1 NOT NULL CHECK (is_discount IN (0, 1)),
+	        is_discount SMALLINT DEFAULT 1 NOT NULL CHECK (is_discount IN (1, 2)), -- 1=No, 2=Sí
 	        max_discount DOUBLE PRECISION DEFAULT 0 NOT NULL CHECK (max_discount >= 0),
-	        is_gift SMALLINT DEFAULT 1 NOT NULL CHECK (is_gift IN (0, 1)),
+	        is_gift SMALLINT DEFAULT 1 NOT NULL CHECK (is_gift IN (1, 2)), -- 1=No, 2=Sí
 	        disponibilidad SMALLINT DEFAULT 2 NOT NULL, -- Puedes definir enum si lo deseas
 	        state SMALLINT DEFAULT 1 NOT NULL CHECK (state IN (0, 1)),
 	        state_stock SMALLINT DEFAULT 1 NOT NULL CHECK (state_stock IN (0, 1)),
@@ -302,11 +293,11 @@ BEGIN
 	', tenant_name);
 	
 	EXECUTE format('
-	    COMMENT ON COLUMN %I.products.is_discount IS ''Indica si aplica descuento: 0=No, 1=Sí'';
+	    COMMENT ON COLUMN %I.products.is_discount IS ''1=No tiene descuento, 2=Sí tiene descuento'';
 	', tenant_name);
 	
 	EXECUTE format('
-	    COMMENT ON COLUMN %I.products.is_gift IS ''Indica si es un regalo: 0=No, 1=Sí'';
+	    COMMENT ON COLUMN %I.products.is_gift IS ''1=No es regalo, 2=Sí es regalo'';
 	', tenant_name);
 	
 	EXECUTE format('

@@ -208,12 +208,25 @@ class ProductController extends Controller
             ]);
         }
 
-        $data = $request->all();
+        $data = $request->except(['image', 'product_warehouses', 'product_wallets']);
         $data['sku'] = $sku;
+
+        // Imagen opcional: archivo subido o URL externa
+        if (!$request->hasFile('image')) {
+            $imageUrl = trim((string) $request->input('imagen', ''));
+            if ($imageUrl !== '' && filter_var($imageUrl, FILTER_VALIDATE_URL)) {
+                $data['imagen'] = $imageUrl;
+            } else {
+                unset($data['imagen']);
+            }
+        } else {
+            unset($data['imagen']);
+        }
+
         $product = Product::create($data);
 
-        $product_warehouses = json_decode($request->product_warehouses,true);
-        
+        $product_warehouses = json_decode($request->product_warehouses, true) ?: [];
+
         foreach ($product_warehouses as $key => $product_warehouse) {
             ProductWarehouse::create([
                 "product_id" => $product->id,
@@ -224,7 +237,8 @@ class ProductController extends Controller
             ]);
         }
 
-        $product_wallets = json_decode($request->product_wallets,true);
+        // Opcional: si no hay wallets, ventas usan price_general / price_company
+        $product_wallets = json_decode($request->product_wallets, true) ?: [];
 
         foreach ($product_wallets as $key => $product_wallet) {
             ProductWallet::create([
@@ -311,8 +325,20 @@ class ProductController extends Controller
             ]);
         }
 
-        $data = $request->all();
+        $data = $request->except(['image', 'product_warehouses', 'product_wallets']);
         $data['sku'] = $sku;
+
+        if (!$request->hasFile('image')) {
+            $imageUrl = trim((string) $request->input('imagen', ''));
+            if ($imageUrl !== '' && filter_var($imageUrl, FILTER_VALIDATE_URL)) {
+                $data['imagen'] = $imageUrl;
+            } else {
+                unset($data['imagen']);
+            }
+        } else {
+            unset($data['imagen']);
+        }
+
         $product->update($data);
 
         if($request->hasFile("image")){
