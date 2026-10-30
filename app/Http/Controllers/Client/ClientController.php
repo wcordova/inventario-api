@@ -20,7 +20,9 @@ class ClientController extends Controller
         Gate::authorize("viewAny",Client::class);
         $search = $request->get("search");
         $user = auth('api')->user();
-        $clients = Client::where(DB::raw("clients.full_name || '' || clients.n_document || '' || clients.phone || '' || COALESCE(clients.email,'')"),"ilike","%".$search."%")
+        $clients = Client::where(DB::raw(
+                        "COALESCE(clients.full_name,'') || ' ' || COALESCE(clients.n_document,'') || ' ' || COALESCE(clients.phone,'') || ' ' || COALESCE(clients.email,'')"
+                    ),"ilike","%".$search."%")
                     ->where(function($query) use($user){
                         if($user->role_id != 1){
                             if($user->role_id == 2){
@@ -45,14 +47,26 @@ class ClientController extends Controller
     public function store(Request $request)
     {
         Gate::authorize("create",Client::class);
-        $exits_client_full_name = Client::where("full_name",$request->full_name)->first();
+
+        $fullName = trim((string) $request->input('full_name', ''));
+        $nDocument = trim((string) $request->input('n_document', ''));
+        $typeDocument = trim((string) $request->input('type_document', 'NIT'));
+
+        if ($fullName === '' || $nDocument === '') {
+            return response()->json([
+                "message" => 403,
+                "message_text" => "NOMBRE Y N° DE DOCUMENTO SON OBLIGATORIOS"
+            ]);
+        }
+
+        $exits_client_full_name = Client::where("full_name", $fullName)->first();
         if($exits_client_full_name){
             return response()->json([
                 "message" => 403,
                 "message_text" => "EL CLIENTE YA EXISTE. CAMBIAR EL NOMBRE"
             ]);
         }
-        $exits_client_n_document = Client::where("n_document",$request->n_document)->first();
+        $exits_client_n_document = Client::where("n_document", $nDocument)->first();
         if($exits_client_n_document){
             return response()->json([
                 "message" => 403,
@@ -60,9 +74,25 @@ class ClientController extends Controller
             ]);
         }
 
-        $request->request->add(["user_id" => auth('api')->user()->id]);
-        $request->request->add(["sucursale_id" => auth('api')->user()->sucursale_id]);
-        $client = Client::create($request->all());
+        $user = auth('api')->user();
+        $payload = [
+            'name' => $request->input('name'),
+            'surname' => $request->input('surname'),
+            'full_name' => $fullName,
+            'email' => $request->input('email') ?: null,
+            'phone' => $request->input('phone') ?: null,
+            'type_document' => $typeDocument !== '' ? $typeDocument : 'NIT',
+            'n_document' => $nDocument,
+            'address' => $request->input('address') ?: 'Ciudad',
+            'birth_date' => $request->input('birth_date') ?: null,
+            'gender' => $request->input('gender') ?: null,
+            'type_client' => (int) ($request->input('type_client') ?: 1),
+            'state' => (int) ($request->input('state') ?: 1),
+            'user_id' => $user->id,
+            'sucursale_id' => $user->sucursale_id,
+        ];
+
+        $client = Client::create($payload);
 
         return response()->json([
             "message" => 200,
@@ -100,7 +130,21 @@ class ClientController extends Controller
         }
 
         $client = Client::findOrFail($id);
-        $client->update($request->all());
+        $payload = [
+            'name' => $request->input('name', $client->name),
+            'surname' => $request->input('surname', $client->surname),
+            'full_name' => trim((string) $request->input('full_name', $client->full_name)),
+            'email' => $request->has('email') ? ($request->input('email') ?: null) : $client->email,
+            'phone' => $request->has('phone') ? ($request->input('phone') ?: null) : $client->phone,
+            'type_document' => $request->input('type_document', $client->type_document) ?: 'NIT',
+            'n_document' => trim((string) $request->input('n_document', $client->n_document)),
+            'address' => $request->has('address') ? ($request->input('address') ?: null) : $client->address,
+            'birth_date' => $request->has('birth_date') ? ($request->input('birth_date') ?: null) : $client->birth_date,
+            'gender' => $request->has('gender') ? ($request->input('gender') ?: null) : $client->gender,
+            'type_client' => (int) $request->input('type_client', $client->type_client),
+            'state' => (int) $request->input('state', $client->state),
+        ];
+        $client->update($payload);
 
         return response()->json([
             "message" => 200,

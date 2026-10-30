@@ -14,7 +14,10 @@ create table tenants
     sku_mode   varchar(20)         not null default 'hybrid'
         constraint tenants_sku_mode_check check (sku_mode in ('hybrid', 'auto', 'manual')),
     sku_prefix varchar(20)         not null default 'PRD', -- default si producto sin categoría
-    sku_pad    smallint            not null default 6
+    sku_pad    smallint            not null default 6,
+    logo       varchar(500), -- public/relative path, storage path o URL para PDFs
+    email      varchar(255),
+    phone      varchar(50)
 );
 
 CREATE TABLE public.cache (

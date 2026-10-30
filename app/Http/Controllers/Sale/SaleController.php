@@ -21,6 +21,7 @@ use App\Http\Resources\Sale\SaleResource;
 use App\Http\Resources\Sale\SaleCollection;
 use App\Http\Resources\Sale\SaleDetailResource;
 use App\Http\Resources\Product\ProductCollection;
+use App\Models\Tenant;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class SaleController extends Controller
@@ -134,8 +135,21 @@ class SaleController extends Controller
     }
 
     public function sale_pdf($id){
-        $sale = Sale::findOrFail($id);
-        $pdf = Pdf::loadView('sale.pdf_sale', compact('sale'));
+        $sale = Sale::with([
+            'client',
+            'sucursale',
+            'user',
+            'sale_details.product.product_categorie',
+            'payments',
+        ])->findOrFail($id);
+
+        $tenant = Tenant::currentFromRequest();
+        $logo_src = $tenant?->resolveLogoSrc()
+            ?? (is_file(public_path('devcreative.png')) ? public_path('devcreative.png') : null);
+
+        $pdf = Pdf::loadView('sale.pdf_sale', compact('sale', 'tenant', 'logo_src'))
+            ->setPaper('a4', 'portrait');
+
         return $pdf->stream('sale_'.$id.'.pdf');
     }
 

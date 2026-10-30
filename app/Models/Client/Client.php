@@ -28,13 +28,7 @@ class Client extends Model
         "sucursale_id",
         "state",
         "gender",
-        "ubigeo_region",
-        "ubigeo_provincia",
-        "ubigeo_distrito",
-        "region",
-        "provincia",
-        "distrito",
-        "address"
+        "address",
     ];
 
     /**

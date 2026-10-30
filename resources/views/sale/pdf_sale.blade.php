@@ -1,624 +1,317 @@
 <!doctype html>
-<html class="no-js" lang="">
-
+<html lang="es">
 <head>
   <meta charset="utf-8">
-  <title>Descargar Venta</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-
+  <title>{{ ($sale->state_sale == 1 ? 'Venta' : 'Cotización') }} #{{ $sale->id }}</title>
   <style>
-        *,
-        *::before,
-        *::after {
-            box-sizing: border-box;
-        }
-
-        /**
-        Use a more readable tab size (opinionated).
-        */
-
-        :root {
-            -moz-tab-size: 4;
-            tab-size: 4;
-        }
-
-        /**
-        1. Correct the line height in all browsers.
-        2. Prevent adjustments of font size after orientation changes in iOS.
-        */
-
-        html {
-            line-height: 1.15; /* 1 */
-            -webkit-text-size-adjust: 100%; /* 2 */
-        }
-
-        /*
-        Sections
-        ========
-        */
-
-        /**
-        Remove the margin in all browsers.
-        */
-
-        body {
-            margin: 0;
-        }
-
-        /**
-        Improve consistency of default fonts in all browsers. (https://github.com/sindresorhus/modern-normalize/issues/3)
-        */
-
-        body {
-            font-family:
-                system-ui,
-                -apple-system, /* Firefox supports this but not yet `system-ui` */
-                'Segoe UI',
-                Roboto,
-                Helvetica,
-                Arial,
-                sans-serif,
-                'Apple Color Emoji',
-                'Segoe UI Emoji';
-        }
-
-        /*
-        Grouping content
-        ================
-        */
-
-        /**
-        1. Add the correct height in Firefox.
-        2. Correct the inheritance of border color in Firefox. (https://bugzilla.mozilla.org/show_bug.cgi?id=190655)
-        */
-
-        hr {
-            height: 0; /* 1 */
-            color: inherit; /* 2 */
-        }
-
-        /*
-        Text-level semantics
-        ====================
-        */
-
-        /**
-        Add the correct text decoration in Chrome, Edge, and Safari.
-        */
-
-        abbr[title] {
-            text-decoration: underline dotted;
-        }
-
-        /**
-        Add the correct font weight in Edge and Safari.
-        */
-
-        b,
-        strong {
-            font-weight: bolder;
-        }
-
-        /**
-        1. Improve consistency of default fonts in all browsers. (https://github.com/sindresorhus/modern-normalize/issues/3)
-        2. Correct the odd 'em' font sizing in all browsers.
-        */
-
-        code,
-        kbd,
-        samp,
-        pre {
-            font-family:
-                ui-monospace,
-                SFMono-Regular,
-                Consolas,
-                'Liberation Mono',
-                Menlo,
-                monospace; /* 1 */
-            font-size: 1em; /* 2 */
-        }
-
-        /**
-        Add the correct font size in all browsers.
-        */
-
-        small {
-            font-size: 80%;
-        }
-
-        /**
-        Prevent 'sub' and 'sup' elements from affecting the line height in all browsers.
-        */
-
-        sub,
-        sup {
-            font-size: 75%;
-            line-height: 0;
-            position: relative;
-            vertical-align: baseline;
-        }
-
-        sub {
-            bottom: -0.25em;
-        }
-
-        sup {
-            top: -0.5em;
-        }
-
-        /*
-        Tabular data
-        ============
-        */
-
-        /**
-        1. Remove text indentation from table contents in Chrome and Safari. (https://bugs.chromium.org/p/chromium/issues/detail?id=999088, https://bugs.webkit.org/show_bug.cgi?id=201297)
-        2. Correct table border color inheritance in all Chrome and Safari. (https://bugs.chromium.org/p/chromium/issues/detail?id=935729, https://bugs.webkit.org/show_bug.cgi?id=195016)
-        */
-
-        table {
-            text-indent: 0; /* 1 */
-            border-color: inherit; /* 2 */
-        }
-
-        /*
-        Forms
-        =====
-        */
-
-        /**
-        1. Change the font styles in all browsers.
-        2. Remove the margin in Firefox and Safari.
-        */
-
-        button,
-        input,
-        optgroup,
-        select,
-        textarea {
-            font-family: inherit; /* 1 */
-            font-size: 100%; /* 1 */
-            line-height: 1.15; /* 1 */
-            margin: 0; /* 2 */
-        }
-
-        /**
-        Remove the inheritance of text transform in Edge and Firefox.
-        1. Remove the inheritance of text transform in Firefox.
-        */
-
-        button,
-        select { /* 1 */
-            text-transform: none;
-        }
-
-        /**
-        Correct the inability to style clickable types in iOS and Safari.
-        */
-
-        button,
-        [type='button'],
-        [type='reset'],
-        [type='submit'] {
-            -webkit-appearance: button;
-        }
-
-        /**
-        Remove the inner border and padding in Firefox.
-        */
-
-        ::-moz-focus-inner {
-            border-style: none;
-            padding: 0;
-        }
-
-        /**
-        Restore the focus styles unset by the previous rule.
-        */
-
-        :-moz-focusring {
-            outline: 1px dotted ButtonText;
-        }
-
-        /**
-        Remove the additional ':invalid' styles in Firefox.
-        See: https://github.com/mozilla/gecko-dev/blob/2f9eacd9d3d995c937b4251a5557d95d494c9be1/layout/style/res/forms.css#L728-L737
-        */
-
-        :-moz-ui-invalid {
-            box-shadow: none;
-        }
-
-        /**
-        Remove the padding so developers are not caught out when they zero out 'fieldset' elements in all browsers.
-        */
-
-        legend {
-            padding: 0;
-        }
-
-        /**
-        Add the correct vertical alignment in Chrome and Firefox.
-        */
-
-        progress {
-            vertical-align: baseline;
-        }
-
-        /**
-        Correct the cursor style of increment and decrement buttons in Safari.
-        */
-
-        ::-webkit-inner-spin-button,
-        ::-webkit-outer-spin-button {
-            height: auto;
-        }
-
-        /**
-        1. Correct the odd appearance in Chrome and Safari.
-        2. Correct the outline style in Safari.
-        */
-
-        [type='search'] {
-            -webkit-appearance: textfield; /* 1 */
-            outline-offset: -2px; /* 2 */
-        }
-
-        /**
-        Remove the inner padding in Chrome and Safari on macOS.
-        */
-
-        ::-webkit-search-decoration {
-            -webkit-appearance: none;
-        }
-
-        /**
-        1. Correct the inability to style clickable types in iOS and Safari.
-        2. Change font properties to 'inherit' in Safari.
-        */
-
-        ::-webkit-file-upload-button {
-            -webkit-appearance: button; /* 1 */
-            font: inherit; /* 2 */
-        }
-
-        /*
-        Interactive
-        ===========
-        */
-
-        /*
-        Add the correct display in Chrome and Safari.
-        */
-
-        summary {
-            display: list-item;
-        }
-            </style>
-        <style>
-            body {
-        font-size: 13px;
-        }
-
-        table {
-        width: 100%;
-        border-collapse: collapse;
-        }
-
-        table tr td {
-        padding: 0;
-        }
-
-        table tr td:last-child {
-        text-align: right;
-        }
-
-        .bold {
-        font-weight: bold;
-        }
-
-        .right {
-        text-align: right;
-        }
-
-        .large {
-        font-size: 1.2em;
-        }
-
-        .total {
-        font-weight: bold;
-        color: #fb7578;
-        }
-
-        .logo-container {
-        margin: 20px 0 30px 0;
-        }
-
-        .invoice-info-container {
-        font-size: 0.875em;
-        }
-        .invoice-info-container td {
-        padding: 4px 0;
-        }
-
-        .client-name {
-        font-size: 1.5em;
-        vertical-align: top;
-        }
-
-        .line-items-container {
-        margin: 15px 0;
-        font-size: 0.875em;
-        }
-
-        .line-items-container th {
-        text-align: left;
-        color: #999;
-        border-bottom: 2px solid #ddd;
-        padding: 10px 0 15px 0;
-        font-size: 0.75em;
-        text-transform: uppercase;
-        }
-
-        .line-items-container th:last-child {
-        text-align: right;
-        }
-
-        .line-items-container td {
-        padding: 5px 0;
-        }
-
-        /* .line-items-container tbody tr:first-child td {
-        padding-top: 10px;
-        } */
-
-        .line-items-container.has-bottom-border tbody tr:last-child td {
-        padding-bottom: 25px;
-        border-bottom: 2px solid #ddd;
-        }
-
-        .line-items-container.has-bottom-border {
-        margin-bottom: 0;
-        }
-
-        .line-items-container th.heading-quantity {
-        width: 50px;
-        }
-        .line-items-container th.heading-price {
-        text-align: right;
-        width: 100px;
-        }
-        .line-items-container th.heading-subtotal {
-        width: 100px;
-        }
-
-        .payment-info {
-        width: 38%;
-        font-size: 0.75em;
-        line-height: 1.5;
-        }
-
-        .footer {
-        margin-top: 30px;
-        }
-
-        .footer-thanks {
-        font-size: 1.125em;
-        }
-
-        .footer-thanks img {
-        display: inline-block;
-        position: relative;
-        top: 1px;
-        width: 16px;
-        margin-right: 4px;
-        }
-
-        .footer-info {
-        float: right;
-        margin-top: 5px;
-        font-size: 0.75em;
-        color: #ccc;
-        }
-
-        .footer-info span {
-        padding: 0 5px;
-        color: black;
-        }
-
-        .footer-info span:last-child {
-        padding-right: 0;
-        }
-
-        .page-container {
-        display: none;
-        }
-        .page-break {
-            page-break-after: always;
-        }
-
-        .number-clausulas{
-            /* display: -webkit-inline-box;
-            display: -webkit-box; */
-        }
-        .number-clausulas p{
-            margin: 0;
-            text-align: justify;
-            font-size: 0.76rem; /*0.68rem*/;
-        }
-        .number-clausulas strong{
-            float: left;
-            font-size: 0.76rem; /*0.68rem*/;
-        }
-        .number-clausulas ul li{
-            font-size: 0.76rem; /*0.68rem*/;
-        }
-        .place-date{
-            text-align: right;
-        }
-        .place-date p{
-            /* font-size: small; */
-            font-size: 0.6rem;
-        }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 32px;
+      color: #1f2937;
+      font-family: DejaVu Sans, Helvetica, Arial, sans-serif;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+    .muted { color: #6b7280; }
+    .bold { font-weight: bold; }
+    .right { text-align: right; }
+    .center { text-align: center; }
+
+    .header-table { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
+    .header-table td { vertical-align: middle; padding: 0; }
+    .logo { max-height: 72px; max-width: 180px; }
+    .doc-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 4px;
+      background: {{ $sale->state_sale == 1 ? '#ecfdf5' : '#eff6ff' }};
+      color: {{ $sale->state_sale == 1 ? '#047857' : '#1d4ed8' }};
+      font-size: 10px;
+      font-weight: bold;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .doc-number { font-size: 18px; font-weight: bold; margin-top: 6px; color: #111827; }
+    .company-name { font-size: 14px; font-weight: bold; color: #111827; margin: 0 0 4px; }
+    .company-meta { color: #6b7280; font-size: 10px; margin: 0; line-height: 1.5; }
+
+    .divider {
+      border: 0;
+      border-top: 1.5px solid #e5e7eb;
+      margin: 14px 0;
+    }
+    .divider-strong {
+      border: 0;
+      border-top: 2px solid #111827;
+      margin: 10px 0 16px;
+    }
+
+    .section-title {
+      font-size: 10px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #6b7280;
+      margin: 0 0 8px;
+    }
+
+    .info-table { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
+    .info-table td {
+      vertical-align: top;
+      padding: 3px 8px 3px 0;
+      width: 50%;
+    }
+    .label { color: #6b7280; font-size: 9px; text-transform: uppercase; letter-spacing: 0.03em; }
+    .value { color: #111827; font-size: 11px; margin-top: 1px; }
+
+    .items {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      margin-bottom: 16px;
+    }
+    .items thead th {
+      text-align: left;
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #6b7280;
+      border-bottom: 1.5px solid #d1d5db;
+      padding: 8px 6px;
+      background: #f9fafb;
+    }
+    .items thead th.right { text-align: right; }
+    .items tbody td {
+      padding: 9px 6px;
+      border-bottom: 1px solid #f3f4f6;
+      vertical-align: top;
+    }
+    .items tbody tr:nth-child(even) td { background: #fcfcfd; }
+    .item-title { font-weight: bold; color: #111827; }
+    .item-meta { color: #6b7280; font-size: 9px; margin-top: 2px; }
+
+    .totals-wrap { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    .totals-wrap td { vertical-align: top; }
+    .payment-box {
+      width: 55%;
+      padding: 10px 12px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 4px;
+    }
+    .totals-box {
+      width: 42%;
+      margin-left: auto;
+      border-collapse: collapse;
+    }
+    .totals-box td {
+      padding: 5px 0;
+      font-size: 11px;
+    }
+    .totals-box .total-row td {
+      border-top: 1.5px solid #111827;
+      padding-top: 8px;
+      font-size: 13px;
+      font-weight: bold;
+      color: #111827;
+    }
+    .accent { color: #b91c1c; }
+
+    .notes {
+      margin-top: 22px;
+      padding-top: 10px;
+      border-top: 1px dashed #d1d5db;
+      color: #4b5563;
+      font-size: 10px;
+    }
+    .footer {
+      margin-top: 28px;
+      text-align: center;
+      color: #9ca3af;
+      font-size: 9px;
+    }
   </style>
 </head>
 <body>
+@php
+  $docLabel = $sale->state_sale == 1 ? 'Venta' : 'Cotización';
+  $tenantName = $tenant->name ?? ($tenant->subdomain ?? 'Empresa');
+  $tenantNit = $tenant->nit ?? null;
+  $tenantAddress = $tenant->direccion ?? null;
+  $tenantEmail = $tenant->email ?? null;
+  $tenantPhone = $tenant->phone ?? null;
+@endphp
 
-<div class="web-container">
-
-  <!-- See invoice.html! It is injected here... -->
-  <div class="page-container">
-    Page
-    <span class="page"></span>
-    of
-    <span class="pages"></span>
-  </div>
-
-  <div class="logo-container">
-    <table>
-        <tbody>
-            <tr>
-                <td style="padding: 0 !important;border-bottom:none;">
-                    <img
-                        style="height: 75px;background:black;"
-                        src="{{ public_path('devcreative.png') }}"
-                    >
-                </td>
-                
-                <td style="padding: 0 !important;border-bottom:none;">
-                    N° {{$sale->state_sale == 1 ? 'VENTA' : 'COTIZACION'}}: <strong>#{{$sale->id}}</strong>
-                    <br>
-                    <img
-                        style="width:130px;background:black;"
-                        src="{{ public_path('devcreative.png') }}"
-                    >
-                    <br>
-                    <small>wacordovz@gmail.com</small>
-                </td>
-            </tr>
-        </tbody>
-    </table>
-  </div>
-  <div style="clear:both;"></div>
-  <table class="invoice-info-container">
+  <table class="header-table">
     <tr>
-        <td>
-          N° {{$sale->state_sale == 1 ? 'VENTA' : 'COTIZACION'}}: <strong>#{{$sale->id}}</strong>
-        </td>
-
-        <td>
-          FECHA CONTRATO: {{$sale->created_at->format("Y/m/d")}}
-        </td>
+      <td style="width: 55%;">
+        @if($logo_src)
+          <img class="logo" src="{{ $logo_src }}" alt="{{ $tenantName }}">
+        @else
+          <p class="company-name">{{ $tenantName }}</p>
+        @endif
+        <p class="company-name" style="margin-top: 8px;">{{ $tenantName }}</p>
+        <p class="company-meta">
+          @if($tenantNit) NIT: {{ $tenantNit }}<br>@endif
+          @if($tenantAddress) {{ $tenantAddress }}<br>@endif
+          @if($tenantEmail) {{ $tenantEmail }}@endif
+          @if($tenantEmail && $tenantPhone) · @endif
+          @if($tenantPhone) {{ $tenantPhone }}@endif
+        </p>
+      </td>
+      <td class="right" style="width: 45%;">
+        <span class="doc-badge">{{ $docLabel }}</span>
+        <div class="doc-number">#{{ $sale->id }}</div>
+        <p class="muted" style="margin: 6px 0 0;">
+          Fecha: <strong>{{ $sale->created_at->format('d/m/Y') }}</strong>
+          @if($sale->created_at)
+            <br><span style="font-size: 10px;">{{ $sale->created_at->format('h:i A') }}</span>
+          @endif
+        </p>
+      </td>
     </tr>
-    <div class="" style="display: block;width:100%;border:1px solid black;height:1px;"></div>
+  </table>
+
+  <hr class="divider-strong">
+
+  <p class="section-title">Datos del cliente</p>
+  <table class="info-table">
     <tr>
-      <td class="">
-        <b>Datos del cliente: </b>
-        <br>
-        <br>
-        CLIENTE: {{$sale->client->full_name}}
-            <br>
-            DEPART./PROVINCIA CLIENTE: <strong>{{$sale->client->region}}/{{$sale->client->provincia}}/{{$sale->client->distrito}}</strong>
+      <td>
+        <div class="label">Cliente</div>
+        <div class="value bold">{{ $sale->client->full_name }}</div>
       </td>
       <td>
-        {{$sale->client->type_document}}:  {{$sale->client->n_document}}
+        <div class="label">{{ $sale->client->type_document }}</div>
+        <div class="value">{{ $sale->client->n_document }}</div>
       </td>
     </tr>
     <tr>
-        <td>TIPO CLIENTE: {{$sale->client->type_client == 1 ? 'CLIENTE FINAL' : 'CLIENTE EMPRESA'}}</td>
-        <td>TELÉFONO: {{$sale->client->phone}}</td>
+      <td>
+        <div class="label">Tipo</div>
+        <div class="value">{{ $sale->client->type_client == 1 ? 'Cliente final' : 'Cliente empresa' }}</div>
+      </td>
+      <td>
+        <div class="label">Teléfono</div>
+        <div class="value">{{ $sale->client->phone ?: '—' }}</div>
+      </td>
     </tr>
-    <div class="" style="display: block;width:100%;border:1px solid black;height:1px;"></div>
     <tr>
-        <td>
-            DIRECCIÓN: <strong>{{$sale->sucursale->address}}</strong>
-            <br>
-            SUCURSAL DE ATENCION: <strong>{{$sale->sucursale->name}}</strong>
-        </td>
-        <td></td>
+      <td colspan="2">
+        <div class="label">Dirección</div>
+        <div class="value">{{ $sale->client->address ?: '—' }}</div>
+      </td>
     </tr>
-    <div class="" style="display: block;width:100%;border:1px solid black;height:1px;"></div>
-    <tr>
-        <td>
-         VENDEDOR: <strong> {{$sale->user->name.' '.$sale->user->surname}}</strong>
-        </td>
-        <td>
-            TELÉFONO: {{$sale->user->phone}}
-        </td>
-    </tr>
-
   </table>
 
-  <table class="line-items-container">
+  <hr class="divider">
+
+  <p class="section-title">Atención</p>
+  <table class="info-table">
+    <tr>
+      <td>
+        <div class="label">Sucursal</div>
+        <div class="value">{{ $sale->sucursale->name ?? '—' }}</div>
+        <div class="muted" style="font-size: 10px;">{{ $sale->sucursale->address ?? '' }}</div>
+      </td>
+      <td>
+        <div class="label">Vendedor</div>
+        <div class="value">{{ trim(($sale->user->name ?? '').' '.($sale->user->surname ?? '')) }}</div>
+        <div class="muted" style="font-size: 10px;">{{ $sale->user->phone ?? '' }}</div>
+      </td>
+    </tr>
+  </table>
+
+  <hr class="divider">
+
+  <p class="section-title">Detalle</p>
+  <table class="items">
     <thead>
       <tr>
-        <th class="heading-quantity">Qty</th>
-        <th class="heading-description">Descripción</th>
-        <th class="heading-price">Subtotal</th>
-        <th class="heading-subtotal">Total</th>
+        <th style="width: 48px;">Cant.</th>
+        <th>Descripción</th>
+        <th class="right" style="width: 95px;">Subtotal</th>
+        <th class="right" style="width: 95px;">Total</th>
       </tr>
     </thead>
     <tbody>
-        @foreach ($sale->sale_details as $sale_detail)
-            <tr>
-                <td>{{$sale_detail->quantity}}</td>
-                <td>
-                    {{$sale_detail->product->title}}<br>
-                    Categoria: {{$sale_detail->product->product_categorie->title}}<br>
-                    Descripción: {{$sale_detail->description}}
-                </td>
-                <td class="right">{{$sale_detail->subtotal}} GTQ</td>
-                <td class="bold">{{$sale_detail->total}} GTQ</td>
-            </tr>
-        @endforeach
+      @forelse ($sale->sale_details as $sale_detail)
+        <tr>
+          <td>{{ $sale_detail->quantity }}</td>
+          <td>
+            <div class="item-title">{{ $sale_detail->product->title ?? 'Producto' }}</div>
+            <div class="item-meta">
+              @if(optional($sale_detail->product->product_categorie)->title)
+                {{ $sale_detail->product->product_categorie->title }}
+              @endif
+              @if($sale_detail->description)
+                @if(optional($sale_detail->product->product_categorie)->title) · @endif
+                {{ $sale_detail->description }}
+              @endif
+            </div>
+          </td>
+          <td class="right">{{ number_format((float) $sale_detail->subtotal, 2) }} GTQ</td>
+          <td class="right bold">{{ number_format((float) $sale_detail->total, 2) }} GTQ</td>
+        </tr>
+      @empty
+        <tr>
+          <td colspan="4" class="center muted">Sin detalle</td>
+        </tr>
+      @endforelse
     </tbody>
   </table>
 
-
-  <table class="line-items-container has-bottom-border">
-    <thead>
-      <tr>
-        <th>Metodo de Pago</th>
-        <th>Fecha Entrega</th>
-        <th>Información de Pago</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td class="payment-info">
-            <div>
-                METODO DE PAGO: <strong> 
-                    @if ($sale->first_payment)
-                        {{$sale->first_payment->method_payment}}  {{$sale->first_payment->amount}} GTQ 
-                    @endif
-                </strong>
-            </div>
-        </td>
-        <td class="large">{{$sale->date_validation ? Carbon\Carbon::parse($sale->date_validation)->format("Y/m/d h:i A") : NULL}}</td>
-
-        <td class="payment-info">
-            <div class="large total">
-                TOTAL: {{$sale->total}} GTQ
-                <br>
-                DESCUENTO: - {{$sale->discount}} GTQ
-            </div>
-            <div>
-              ADELANTADO: <strong>{{$sale->paid_out}} GTQ</strong>
-            </div>
-            <div>
-              SALDO: <strong>{{$sale->debt}} GTQ</strong>
-            </div>
-        </td>
-    </tbody>
-  </table>
-
-    <div class="footer">
-        <div class="footer-info">
-            <span> ANOTACIONES FINALES: {{$sale->description}} </span>
+  <table class="totals-wrap">
+    <tr>
+      <td style="width: 55%; padding-right: 12px;">
+        <div class="payment-box">
+          <div class="label">Método de pago</div>
+          <div class="value" style="margin-top: 4px;">
+            @if ($sale->first_payment)
+              {{ $sale->first_payment->method_payment }}
+              — {{ number_format((float) $sale->first_payment->amount, 2) }} GTQ
+            @else
+              —
+            @endif
+          </div>
+          <div class="label" style="margin-top: 10px;">Fecha de entrega</div>
+          <div class="value" style="margin-top: 4px;">
+            {{ $sale->date_validation ? \Carbon\Carbon::parse($sale->date_validation)->format('d/m/Y h:i A') : '—' }}
+          </div>
         </div>
+      </td>
+      <td style="width: 45%;">
+        <table class="totals-box">
+          <tr>
+            <td class="muted">Descuento</td>
+            <td class="right">− {{ number_format((float) $sale->discount, 2) }} GTQ</td>
+          </tr>
+          <tr>
+            <td class="muted">Adelantado</td>
+            <td class="right">{{ number_format((float) $sale->paid_out, 2) }} GTQ</td>
+          </tr>
+          <tr>
+            <td class="muted">Saldo</td>
+            <td class="right">{{ number_format((float) $sale->debt, 2) }} GTQ</td>
+          </tr>
+          <tr class="total-row">
+            <td>Total</td>
+            <td class="right accent">{{ number_format((float) $sale->total, 2) }} GTQ</td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+
+  @if($sale->description)
+    <div class="notes">
+      <span class="bold">Anotaciones:</span> {{ $sale->description }}
     </div>
+  @endif
 
-</div>
-
-
-</body></html>
+  <div class="footer">
+    Documento generado automáticamente · {{ $tenantName }} · {{ now()->format('d/m/Y H:i') }}
+  </div>
+</body>
+</html>

@@ -494,8 +494,9 @@ table tr td:last-child {
         <td>
             <div class="logo-container">
               <img
-                style="height: 75px;background:black;"
-                src="{{ public_path('devcreative.png') }}"
+                style="height: 78px;"
+                src="{{ public_path('moda-logo.png') }}"
+                alt="moda SHOES Y MÁS"
               >
             </div>
         </td>

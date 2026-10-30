@@ -8,7 +8,10 @@
 ALTER TABLE public.tenants
     ADD COLUMN IF NOT EXISTS sku_mode varchar(20) NOT NULL DEFAULT 'hybrid',
     ADD COLUMN IF NOT EXISTS sku_prefix varchar(20) NOT NULL DEFAULT 'PRD',
-    ADD COLUMN IF NOT EXISTS sku_pad smallint NOT NULL DEFAULT 6;
+    ADD COLUMN IF NOT EXISTS sku_pad smallint NOT NULL DEFAULT 6,
+    ADD COLUMN IF NOT EXISTS logo varchar(500) NULL,
+    ADD COLUMN IF NOT EXISTS email varchar(255) NULL,
+    ADD COLUMN IF NOT EXISTS phone varchar(50) NULL;
 
 DO $$
 BEGIN
