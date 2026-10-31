@@ -10,6 +10,7 @@ use App\Http\Controllers\Config\UnitController;
 use App\Http\Controllers\Client\ClientController;
 use App\Http\Controllers\Config\ProviderController;
 use App\Http\Controllers\Config\SucursalController;
+use App\Http\Controllers\Product\MobileProductController;
 use App\Http\Controllers\Product\ProductController;
 use App\Http\Controllers\Sale\SaleDetailController;
 use App\Http\Controllers\Config\WarehouseController;
@@ -32,7 +33,7 @@ Route::group([
     // 'middleware' => ['auth:api','permission:delete articles'],
 ], function ($router) {
     Route::post('/register', [AuthController::class, 'register'])->name('register');
-    Route::post('/login', [AuthController::class, 'login'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login');
     Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:api')->name('logout');
     Route::post('/refresh', [AuthController::class, 'refresh'])->middleware('auth:api')->name('refresh');
     Route::post('/me', [AuthController::class, 'me'])->middleware('auth:api')->name('me');
@@ -60,6 +61,8 @@ Route::group([
     });
 
 
+    Route::post("products/mobile",[MobileProductController::class,"store"]);
+    Route::post("products/mobile/{id}",[MobileProductController::class,"update"]);
     Route::get("products/config",[ProductController::class,"config"]);
     Route::get("products/next-sku",[ProductController::class,"next_sku"]);
     Route::post("products/index",[ProductController::class,"index"]);

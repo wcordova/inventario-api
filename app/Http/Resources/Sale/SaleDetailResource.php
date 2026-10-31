@@ -64,9 +64,9 @@ class SaleDetailResource extends JsonResource
                 "imagen" => $this->resource->product->product_imagen,
             ],
             "product_categorie_id" => $this->resource->product_categorie_id,
-            "product_categorie" => [
+            "product_categorie" => $this->resource->product_categorie ? [
                 "title" => $this->resource->product_categorie->title,
-            ],
+            ] : null,
             "unit_id" => $this->resource->unit_id,
             "unit" => [
                 "id" => $this->resource->unit->id,

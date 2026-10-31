@@ -31,15 +31,15 @@ class SaleResource extends JsonResource
             "sucursale" => [
                 "name" => $this->resource->sucursale->name,
             ],
-            "subtotal"  => $this->resource->subtotal,
-            "discount"  => $this->resource->discount,
-            "total"  => $this->resource->total,
-            "igv"  => $this->resource->igv,
+            "subtotal"  => $this->number($this->resource->subtotal),
+            "discount"  => $this->number($this->resource->discount),
+            "total"  => $this->number($this->resource->total),
+            "igv"  => $this->number($this->resource->igv),
             "state_sale"  => $this->resource->state_sale,
             "state_payment"  => $this->resource->state_payment,
             "state_entrega" => $this->resource->state_entrega,
-            "debt"  => $this->resource->debt,
-            "paid_out"  => $this->resource->paid_out,
+            "debt"  => $this->number($this->resource->debt),
+            "paid_out"  => $this->number($this->resource->paid_out),
             "date_validation"  => $this->resource->date_validation,
             "date_pay_complete"  => $this->resource->date_pay_complete,
             "description"  => $this->resource->description,
@@ -53,10 +53,19 @@ class SaleResource extends JsonResource
                     "id" => $sale_payment->id,
                     "method_payment"  => $sale_payment->method_payment,
                     "banco"  => $sale_payment->banco,
-                    "amount"  => $sale_payment->amount,
+                    "amount"  => $this->number($sale_payment->amount),
                     "n_transaction"  => $sale_payment->n_transaction,
                 ];
             }),
         ];
+    }
+
+    private function number(mixed $value): ?float
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return (float) $value;
     }
 }

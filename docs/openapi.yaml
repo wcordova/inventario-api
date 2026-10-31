@@ -1,0 +1,883 @@
+openapi: 3.0.3
+info:
+  title: Inventario API móvil
+  version: 1.0.0
+  description: |
+    Contrato de la app Android de vendedoras. Fuente de verdad entre Laravel y Android.
+    El tenant lo resuelve el host (subdominio). En localhost el schema es `public`.
+servers:
+  - url: /
+tags:
+  - name: Auth
+  - name: Productos
+  - name: Clientes
+  - name: Ventas
+  - name: Health
+paths:
+  /up:
+    get:
+      tags: [Health]
+      operationId: health
+      summary: Comprueba que la API responde
+      responses:
+        '200':
+          description: Servicio disponible
+          content:
+            text/html:
+              schema:
+                type: string
+            text/plain:
+              schema:
+                type: string
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Login con tenant, email y password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Token JWT y usuario
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          description: Demasiados intentos
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Invalida el token
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Sesión cerrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/auth/refresh:
+    post:
+      tags: [Auth]
+      operationId: refresh
+      summary: Renueva el JWT
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Nuevo token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/auth/me:
+    post:
+      tags: [Auth]
+      operationId: me
+      summary: Usuario autenticado
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Usuario
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/products/index:
+    post:
+      tags: [Productos]
+      operationId: listProducts
+      summary: Listado paginado de productos
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductIndexRequest'
+      responses:
+        '200':
+          description: Página de productos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/products/{id}:
+    get:
+      tags: [Productos]
+      operationId: showProduct
+      summary: Detalle de producto
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Producto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: No encontrado
+  /api/products/mobile:
+    post:
+      tags: [Productos]
+      operationId: createMobileProduct
+      summary: Alta corta de producto (título, SKU, precio, imagen)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MobileProductForm'
+      responses:
+        '201':
+          description: Producto creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/products/mobile/{id}:
+    post:
+      tags: [Productos]
+      operationId: updateMobileProduct
+      summary: Edición corta de producto
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MobileProductForm'
+      responses:
+        '200':
+          description: Producto actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/clients:
+    post:
+      tags: [Clientes]
+      operationId: createClient
+      summary: Alta corta de cliente
+      description: |
+        Campos mínimos `full_name`, `n_document`, `phone` y `type_client`.
+        Duplicados de nombre o documento responden HTTP 200 con `message` 403 y `message_text`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientCreateRequest'
+      responses:
+        '200':
+          description: Cliente creado, o duplicado con message 403
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/sales/config:
+    get:
+      tags: [Ventas]
+      operationId: salesConfig
+      summary: Fecha de hoy y almacenes activos
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Configuración de venta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesConfigResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/sales/search_client:
+    get:
+      tags: [Ventas]
+      operationId: searchClient
+      summary: Busca clientes activos
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Coincidencias
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientSearchResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/sales/search_product:
+    get:
+      tags: [Ventas]
+      operationId: searchProduct
+      summary: Busca productos activos por título o SKU
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Coincidencias
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductSearchResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/sales:
+    post:
+      tags: [Ventas]
+      operationId: createSale
+      summary: Registra una venta de contado o crédito
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaleCreateRequest'
+      responses:
+        '200':
+          description: Venta registrada (`message` 200) o error de negocio embebido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Stock insuficiente u otra prohibición
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/sales/index:
+    post:
+      tags: [Ventas]
+      operationId: listSales
+      summary: Ventas del usuario (o de la sucursal si el rol es gerente)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaleIndexRequest'
+      responses:
+        '200':
+          description: Página de ventas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaleListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Page:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+  responses:
+    Unauthorized:
+      description: Token ausente o inválido
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Forbidden:
+      description: Sin permiso
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    ValidationError:
+      description: Datos inválidos
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Conflict:
+      description: Nombre o SKU duplicado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+  schemas:
+    ApiError:
+      type: object
+      description: message puede llegar como texto o como código numérico (200, 403).
+      properties:
+        message_text:
+          type: string
+          nullable: true
+        error:
+          type: string
+          nullable: true
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+    LoginRequest:
+      type: object
+      required: [email, password, tenant]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+        tenant:
+          type: string
+          description: Subdominio del tenant. El middleware lo reemplaza con el host.
+    LoginResponse:
+      type: object
+      properties:
+        access_token:
+          type: string
+        token_type:
+          type: string
+        expires_in:
+          type: integer
+        user:
+          $ref: '#/components/schemas/AuthUser'
+    AuthUser:
+      type: object
+      properties:
+        full_name:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        avatar:
+          type: string
+          nullable: true
+        sucursale_id:
+          type: integer
+          nullable: true
+        sucursale:
+          type: object
+          nullable: true
+          properties:
+            name:
+              type: string
+              nullable: true
+        role:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+              nullable: true
+            name:
+              type: string
+              nullable: true
+        permissions:
+          type: array
+          items:
+            type: string
+        tenant:
+          type: string
+          nullable: true
+        name:
+          type: string
+          nullable: true
+        id:
+          type: integer
+          nullable: true
+    ProductIndexRequest:
+      type: object
+      properties:
+        search:
+          type: string
+          nullable: true
+    Product:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+          nullable: true
+        sku:
+          type: string
+          nullable: true
+        imagen:
+          type: string
+          nullable: true
+        product_categorie_id:
+          type: integer
+          nullable: true
+        product_categorie:
+          $ref: '#/components/schemas/NamedRef'
+        price_general:
+          type: number
+          nullable: true
+        price_company:
+          type: number
+          nullable: true
+        disponibilidad:
+          type: integer
+          nullable: true
+          description: 2 bloquea la venta si no hay stock
+        importe_iva:
+          type: number
+          nullable: true
+        tax_selected:
+          type: integer
+          nullable: true
+        is_discount:
+          type: integer
+          nullable: true
+        max_discount:
+          type: number
+          nullable: true
+        is_gift:
+          type: integer
+          nullable: true
+        state:
+          type: integer
+          nullable: true
+        warehouses:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductWarehouse'
+        wallets:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductWallet'
+    NamedRef:
+      type: object
+      properties:
+        id:
+          type: integer
+          nullable: true
+        name:
+          type: string
+          nullable: true
+    ProductWarehouse:
+      type: object
+      properties:
+        id:
+          type: integer
+        warehouse_id:
+          type: integer
+          nullable: true
+        unit_id:
+          type: integer
+          nullable: true
+        stock:
+          type: number
+          nullable: true
+        warehouse:
+          $ref: '#/components/schemas/NamedRef'
+        unit:
+          $ref: '#/components/schemas/NamedRef'
+    ProductWallet:
+      type: object
+      properties:
+        id:
+          type: integer
+        type_client:
+          type: integer
+          nullable: true
+          description: 1 cliente final, 2 cliente empresa
+        sucursale_id:
+          type: integer
+          nullable: true
+        unit_id:
+          type: integer
+          nullable: true
+        price:
+          type: number
+          nullable: true
+        unit:
+          $ref: '#/components/schemas/NamedRef'
+        sucursale:
+          $ref: '#/components/schemas/NamedRef'
+    ProductListData:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+    ProductListResponse:
+      type: object
+      properties:
+        total:
+          type: integer
+        total_page:
+          type: integer
+        products:
+          $ref: '#/components/schemas/ProductListData'
+    ProductSearchResponse:
+      type: object
+      properties:
+        products:
+          $ref: '#/components/schemas/ProductListData'
+    ProductEnvelope:
+      type: object
+      properties:
+        message:
+          type: integer
+          nullable: true
+        product:
+          $ref: '#/components/schemas/Product'
+    MobileProductForm:
+      type: object
+      required: [title, price]
+      properties:
+        title:
+          type: string
+        sku:
+          type: string
+        price:
+          type: number
+        imagen:
+          type: string
+          description: URL http o https. Se ignora si se envía image.
+        image:
+          type: string
+          format: binary
+          description: Archivo opcional. Tiene prioridad sobre imagen.
+    ClientCreateRequest:
+      type: object
+      required: [full_name, n_document]
+      properties:
+        full_name:
+          type: string
+        n_document:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        type_client:
+          type: integer
+          description: 1 cliente final, 2 cliente empresa. Default 1.
+        type_document:
+          type: string
+          nullable: true
+          description: Default NIT
+    Client:
+      type: object
+      properties:
+        id:
+          type: integer
+        full_name:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        type_client:
+          type: integer
+          nullable: true
+        type_document:
+          type: string
+          nullable: true
+        n_document:
+          type: string
+          nullable: true
+    ClientEnvelope:
+      type: object
+      properties:
+        message:
+          type: integer
+          nullable: true
+        message_text:
+          type: string
+          nullable: true
+        client:
+          $ref: '#/components/schemas/Client'
+    ClientSearchHit:
+      type: object
+      properties:
+        id:
+          type: integer
+        full_name:
+          type: string
+          nullable: true
+        type_document:
+          type: string
+          nullable: true
+        n_document:
+          type: string
+          nullable: true
+        type_client:
+          type: integer
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+    ClientSearchResponse:
+      type: object
+      properties:
+        clients:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientSearchHit'
+    WarehouseOption:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          nullable: true
+        sucursale_id:
+          type: integer
+          nullable: true
+    SalesConfigResponse:
+      type: object
+      properties:
+        today:
+          type: string
+        warehouses:
+          type: array
+          items:
+            $ref: '#/components/schemas/WarehouseOption'
+    SaleCreateRequest:
+      type: object
+      required:
+        - client_id
+        - type_client
+        - subtotal
+        - discount
+        - total
+        - igv
+        - state_sale
+        - state_payment
+        - debt
+        - paid_out
+        - sale_details
+        - payments
+      properties:
+        client_id:
+          type: integer
+        type_client:
+          type: integer
+        subtotal:
+          type: number
+        discount:
+          type: number
+        total:
+          type: number
+        igv:
+          type: number
+        state_sale:
+          type: integer
+          description: 1 venta confirmada
+        state_payment:
+          type: integer
+          description: 1 pendiente, 2 parcial, 3 pagado
+        debt:
+          type: number
+        paid_out:
+          type: number
+        description:
+          type: string
+          nullable: true
+        sale_details:
+          type: array
+          items:
+            $ref: '#/components/schemas/SaleDetailInput'
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentInput'
+    SaleDetailInput:
+      type: object
+      required: [product, unit_id, warehouse_id, quantity, price, discount, subtotal, igv, total]
+      properties:
+        product:
+          $ref: '#/components/schemas/SaleProductRef'
+        unit_id:
+          type: integer
+        warehouse_id:
+          type: integer
+        quantity:
+          type: number
+        price:
+          type: number
+        discount:
+          type: number
+        subtotal:
+          type: number
+        igv:
+          type: number
+        total:
+          type: number
+    SaleProductRef:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: integer
+        product_categorie_id:
+          type: integer
+          nullable: true
+    PaymentInput:
+      type: object
+      required: [method_payment, amount]
+      properties:
+        method_payment:
+          type: string
+          description: EFECTIVO, DEPOSITO, TRANSFERENCIA, YAPE o PLIN
+        amount:
+          type: number
+    SaleIndexRequest:
+      type: object
+      properties:
+        search:
+          type: string
+          nullable: true
+        start_date:
+          type: string
+          nullable: true
+          description: Fecha Y-m-d
+        end_date:
+          type: string
+          nullable: true
+        search_client:
+          type: string
+          nullable: true
+        search_product:
+          type: string
+          nullable: true
+    Sale:
+      type: object
+      properties:
+        id:
+          type: integer
+        client:
+          $ref: '#/components/schemas/Client'
+        total:
+          type: number
+          nullable: true
+        igv:
+          type: number
+          nullable: true
+        debt:
+          type: number
+          nullable: true
+        paid_out:
+          type: number
+          nullable: true
+        state_payment:
+          type: integer
+          nullable: true
+        state_sale:
+          type: integer
+          nullable: true
+        created_at:
+          type: string
+          nullable: true
+        created_at_format:
+          type: string
+          nullable: true
+    SaleListData:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Sale'
+    SaleListResponse:
+      type: object
+      properties:
+        total_page:
+          type: integer
+        sales:
+          $ref: '#/components/schemas/SaleListData'
