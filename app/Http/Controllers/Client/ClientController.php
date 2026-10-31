@@ -66,13 +66,7 @@ class ClientController extends Controller
                 "message_text" => "EL CLIENTE YA EXISTE. CAMBIAR EL NOMBRE"
             ]);
         }
-        $exits_client_n_document = Client::where("n_document", $nDocument)->first();
-        if($exits_client_n_document){
-            return response()->json([
-                "message" => 403,
-                "message_text" => "EL CLIENTE YA EXISTE. CAMBIAR EL N° DE DOCUMENTO"
-            ]);
-        }
+        // n_document no es único: varios clientes pueden compartir p. ej. C/F
 
         $user = auth('api')->user();
         $payload = [
@@ -121,13 +115,7 @@ class ClientController extends Controller
                 "message_text" => "EL CLIENTE YA EXISTE. CAMBIAR EL NOMBRE"
             ]);
         }
-        $exits_client_n_document = Client::where("n_document",$request->n_document)->where("id","<>",$id)->first();
-        if($exits_client_n_document){
-            return response()->json([
-                "message" => 403,
-                "message_text" => "EL CLIENTE YA EXISTE. CAMBIAR EL N° DE DOCUMENTO"
-            ]);
-        }
+        // n_document no es único: varios clientes pueden compartir p. ej. C/F
 
         $client = Client::findOrFail($id);
         $payload = [

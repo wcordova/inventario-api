@@ -3,7 +3,7 @@
     "info": {
         "title": "Inventario API móvil",
         "version": "1.0.0",
-        "description": "Contrato de la app Android de vendedoras. Fuente de verdad entre Laravel y Android.\nEl tenant lo resuelve el host (subdominio). En localhost el schema es `public`.\n"
+        "description": "Contrato de la app Android de vendedoras. Fuente de verdad entre Laravel y Android.\n\nResolución de tenant (`IdentifyTenant`):\n- Producción: subdominio del host (`demo.midominio.com` → schema `demo`).\n- Local / IP / emulador (`localhost`, `127.0.0.1`, `10.0.2.2`, etc.): body `tenant`,\n  query `tenant` o header `X-Tenant`. Si no se envía, cae a schema `public`.\n- La app Android en debug usa host IP y envía `tenant` en login + `X-Tenant` en el resto.\n"
     },
     "servers": [
         {
@@ -61,6 +61,11 @@
                 ],
                 "operationId": "login",
                 "summary": "Login con tenant, email y password",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/XTenant"
+                    }
+                ],
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -376,7 +381,7 @@
                 ],
                 "operationId": "createClient",
                 "summary": "Alta corta de cliente",
-                "description": "Campos mínimos `full_name`, `n_document`, `phone` y `type_client`.\nDuplicados de nombre o documento responden HTTP 200 con `message` 403 y `message_text`.\n",
+                "description": "Campos mínimos `full_name`, `n_document`, `phone` y `type_client`.\n`n_document` **no es único** (varios clientes pueden compartir p. ej. `C/F`).\nDuplicado de `full_name` responde HTTP 200 con `message` 403 y `message_text`.\n",
                 "security": [
                     {
                         "bearerAuth": []
@@ -394,7 +399,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Cliente creado, o duplicado con message 403",
+                        "description": "Cliente creado, o nombre duplicado con message 403",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -641,6 +646,16 @@
                 "schema": {
                     "type": "integer"
                 }
+            },
+            "XTenant": {
+                "name": "X-Tenant",
+                "in": "header",
+                "required": false,
+                "description": "Schema/subdominio del tenant. Obligatorio en la práctica cuando el host es\nlocal o una IP (emulador Android `10.0.2.2`, `127.0.0.1`, etc.).\n",
+                "schema": {
+                    "type": "string",
+                    "example": "demo"
+                }
             }
         },
         "responses": {
@@ -724,7 +739,7 @@
                     },
                     "tenant": {
                         "type": "string",
-                        "description": "Subdominio del tenant. El middleware lo reemplaza con el host."
+                        "description": "Subdominio / schema del tenant (ej. `demo`).\nEn local/IP el middleware usa este valor (o `X-Tenant`).\nEn producción el host por subdominio tiene prioridad.\n"
                     }
                 }
             },
@@ -1046,7 +1061,8 @@
                         "type": "string"
                     },
                     "n_document": {
-                        "type": "string"
+                        "type": "string",
+                        "description": "Número de documento. No es único en el sistema; valores como `C/F`\npueden repetirse en varios clientes.\n"
                     },
                     "phone": {
                         "type": "string",

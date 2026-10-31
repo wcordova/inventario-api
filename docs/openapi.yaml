@@ -4,7 +4,12 @@ info:
   version: 1.0.0
   description: |
     Contrato de la app Android de vendedoras. Fuente de verdad entre Laravel y Android.
-    El tenant lo resuelve el host (subdominio). En localhost el schema es `public`.
+
+    Resolución de tenant (`IdentifyTenant`):
+    - Producción: subdominio del host (`demo.midominio.com` → schema `demo`).
+    - Local / IP / emulador (`localhost`, `127.0.0.1`, `10.0.2.2`, etc.): body `tenant`,
+      query `tenant` o header `X-Tenant`. Si no se envía, cae a schema `public`.
+    - La app Android en debug usa host IP y envía `tenant` en login + `X-Tenant` en el resto.
 servers:
   - url: /
 tags:
@@ -34,6 +39,8 @@ paths:
       tags: [Auth]
       operationId: login
       summary: Login con tenant, email y password
+      parameters:
+        - $ref: '#/components/parameters/XTenant'
       requestBody:
         required: true
         content:
@@ -214,7 +221,8 @@ paths:
       summary: Alta corta de cliente
       description: |
         Campos mínimos `full_name`, `n_document`, `phone` y `type_client`.
-        Duplicados de nombre o documento responden HTTP 200 con `message` 403 y `message_text`.
+        `n_document` **no es único** (varios clientes pueden compartir p. ej. `C/F`).
+        Duplicado de `full_name` responde HTTP 200 con `message` 403 y `message_text`.
       security:
         - bearerAuth: []
       requestBody:
@@ -225,7 +233,7 @@ paths:
               $ref: '#/components/schemas/ClientCreateRequest'
       responses:
         '200':
-          description: Cliente creado, o duplicado con message 403
+          description: Cliente creado, o nombre duplicado con message 403
           content:
             application/json:
               schema:
@@ -368,6 +376,16 @@ components:
       required: true
       schema:
         type: integer
+    XTenant:
+      name: X-Tenant
+      in: header
+      required: false
+      description: |
+        Schema/subdominio del tenant. Obligatorio en la práctica cuando el host es
+        local o una IP (emulador Android `10.0.2.2`, `127.0.0.1`, etc.).
+      schema:
+        type: string
+        example: demo
   responses:
     Unauthorized:
       description: Token ausente o inválido
@@ -419,7 +437,10 @@ components:
           type: string
         tenant:
           type: string
-          description: Subdominio del tenant. El middleware lo reemplaza con el host.
+          description: |
+            Subdominio / schema del tenant (ej. `demo`).
+            En local/IP el middleware usa este valor (o `X-Tenant`).
+            En producción el host por subdominio tiene prioridad.
     LoginResponse:
       type: object
       properties:
@@ -640,6 +661,9 @@ components:
           type: string
         n_document:
           type: string
+          description: |
+            Número de documento. No es único en el sistema; valores como `C/F`
+            pueden repetirse en varios clientes.
         phone:
           type: string
           nullable: true
