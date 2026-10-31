@@ -77,7 +77,12 @@ class SaleController extends Controller
             ]);
         }
 
-        $clients = Client::where(DB::raw("clients.full_name || '' || clients.n_document || '' || clients.phone || '' || COALESCE(clients.email,'')"),"ilike","%".$search."%")
+        // whereRaw: avoid where(DB::raw(...), 'ilike', ...) — PostgresGrammar inserts ::text
+        // before the operator and breaks concatenation (ILIKE only applies to the last term).
+        $clients = Client::whereRaw(
+                        "(COALESCE(clients.full_name,'') || ' ' || COALESCE(clients.n_document,'') || ' ' || COALESCE(clients.phone,'') || ' ' || COALESCE(clients.email,'')) ILIKE ?",
+                        ['%'.$search.'%']
+                    )
                     ->orderBy("id","desc")
                     ->where("state",1)
                     ->get();
@@ -105,7 +110,10 @@ class SaleController extends Controller
             ]);
         }
 
-        $products = Product::where(DB::raw("products.title || '' || products.sku"),"ilike","%".$search."%")
+        $products = Product::whereRaw(
+                        "(COALESCE(products.title,'') || ' ' || COALESCE(products.sku,'')) ILIKE ?",
+                        ['%'.$search.'%']
+                    )
                     ->orderBy("id","desc")
                     ->where("state",1)
                     ->get();

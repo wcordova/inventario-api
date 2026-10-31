@@ -20,9 +20,10 @@ class ClientController extends Controller
         Gate::authorize("viewAny",Client::class);
         $search = $request->get("search");
         $user = auth('api')->user();
-        $clients = Client::where(DB::raw(
-                        "COALESCE(clients.full_name,'') || ' ' || COALESCE(clients.n_document,'') || ' ' || COALESCE(clients.phone,'') || ' ' || COALESCE(clients.email,'')"
-                    ),"ilike","%".$search."%")
+        $clients = Client::whereRaw(
+                        "(COALESCE(clients.full_name,'') || ' ' || COALESCE(clients.n_document,'') || ' ' || COALESCE(clients.phone,'') || ' ' || COALESCE(clients.email,'')) ILIKE ?",
+                        ['%'.$search.'%']
+                    )
                     ->where(function($query) use($user){
                         if($user->role_id != 1){
                             if($user->role_id == 2){
