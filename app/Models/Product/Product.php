@@ -14,6 +14,10 @@ class Product extends Model
     use SoftDeletes;
     use HasTenantSchema;
 
+    public const KIND_SIMPLE = 1;
+    public const KIND_PARENT = 2;
+    public const KIND_VARIANT = 3;
+
     protected $fillable = [
         "title",
         "sku",
@@ -30,7 +34,20 @@ class Product extends Model
         "state_stock",
         "warranty_day",
         "tax_selected",
-        "importe_iva"
+        "importe_iva",
+        "parent_id",
+        "product_kind",
+        "size_label",
+        "color_label",
+        "attributes",
+        "size_type",
+    ];
+
+    protected $casts = [
+        "attributes" => "array",
+        "product_kind" => "integer",
+        "parent_id" => "integer",
+        "size_type" => "integer",
     ];
 
     /**
@@ -51,6 +68,13 @@ class Product extends Model
      */
     public function getTable()
     {
+        // Self-relations alias the table as laravel_reserved_N. Prefixing the
+        // tenant schema turns that alias into demo.laravel_reserved_N and
+        // Postgres rejects the subquery.
+        if (is_string($this->table) && str_starts_with($this->table, 'laravel_reserved_')) {
+            return $this->table;
+        }
+
         $table = parent::getTable();
         if (!str_contains($table, $this->schema . '.')) {
             $table = $this->schema . '.' . $table;
@@ -84,6 +108,32 @@ class Product extends Model
         return $this->belongsTo(ProductCategorie::class,"product_categorie_id");
     }
 
+    public function parent()
+    {
+        return $this->belongsTo(self::class, "parent_id");
+    }
+
+    public function variants()
+    {
+        return $this->hasMany(self::class, "parent_id");
+    }
+
+    public function scopeCatalog($query)
+    {
+        return $query->where(function ($inner) {
+            $inner->whereNull("product_kind")
+                ->orWhere("product_kind", "!=", self::KIND_VARIANT);
+        });
+    }
+
+    public function scopeSellable($query)
+    {
+        return $query->where(function ($inner) {
+            $inner->whereNull("product_kind")
+                ->orWhereIn("product_kind", [self::KIND_SIMPLE, self::KIND_VARIANT]);
+        });
+    }
+
     // LAS EXISTENCIAS DISPONIBLES DE UN PRODUCTO
     public function warehouses() {
         return $this->hasMany(ProductWarehouse::class);
@@ -109,7 +159,17 @@ class Product extends Model
 
     public function scopeFilterAdvance($query,$search,$categorie_id,$warehouse_id,$unit_id,$sucursale_id,$disponibilidad,$is_gift){
         if($search){
-            $query->where(DB::raw("products.title || '' || products.sku"),"ilike","%".$search."%");
+            $like = "%".$search."%";
+            $query->where(function ($inner) use ($like) {
+                $inner->where(DB::raw("products.title || '' || products.sku"), "ilike", $like)
+                    ->orWhereHas("variants", function ($variant) use ($like) {
+                        $variant->where(function ($match) use ($like) {
+                            $match->where("title", "ilike", $like)
+                                ->orWhere("sku", "ilike", $like)
+                                ->orWhere("size_label", "ilike", $like);
+                        });
+                    });
+            });
         }
         if($categorie_id){
             $query->where("product_categorie_id",$categorie_id);

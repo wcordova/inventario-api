@@ -12,6 +12,7 @@ use App\Models\Config\Warehouse;
 use App\Models\Sale\SalePayment;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
+use App\Services\ProductVariantService;
 use Illuminate\Support\Facades\Gate;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\Sale\SaleDownloadExcel;
@@ -110,13 +111,50 @@ class SaleController extends Controller
             ]);
         }
 
-        $products = Product::whereRaw(
-                        "(COALESCE(products.title,'') || ' ' || COALESCE(products.sku,'')) ILIKE ?",
-                        ['%'.$search.'%']
-                    )
-                    ->orderBy("id","desc")
-                    ->where("state",1)
-                    ->get();
+        $like = '%'.$search.'%';
+        $with = [
+            'product_categorie',
+            'warehouses.warehouse',
+            'warehouses.unit',
+            'wallets.sucursale',
+            'wallets.unit',
+            'parent.wallets.sucursale',
+            'parent.wallets.unit',
+            'parent.product_categorie',
+            'variants.warehouses.warehouse',
+            'variants.warehouses.unit',
+        ];
+
+        $exact = Product::with($with)
+            ->whereRaw('lower(sku) = ?', [mb_strtolower(trim($search))])
+            ->where('state', 1)
+            ->first();
+
+        if ($exact && (int) $exact->product_kind === Product::KIND_VARIANT) {
+            if ($exact->parent && (int) $exact->parent->state === 0) {
+                $products = collect();
+            } else {
+                $products = collect([$exact]);
+            }
+        } elseif ($exact && in_array((int) $exact->product_kind, [Product::KIND_SIMPLE, Product::KIND_PARENT], true)) {
+            $products = collect([$exact]);
+        } else {
+            $products = Product::with($with)
+                ->where('state', 1)
+                ->catalog()
+                ->where(function ($query) use ($like) {
+                    $query->whereRaw("(COALESCE(title,'') || ' ' || COALESCE(sku,'')) ILIKE ?", [$like])
+                        ->orWhereHas('variants', function ($variant) use ($like) {
+                            $variant->where('state', 1)->where(function ($inner) use ($like) {
+                                $inner->where('title', 'ilike', $like)
+                                    ->orWhere('sku', 'ilike', $like)
+                                    ->orWhere('size_label', 'ilike', $like);
+                            });
+                        });
+                })
+                ->orderBy('id', 'desc')
+                ->get();
+        }
 
         return response()->json([
             "products" => ProductCollection::make($products),
@@ -242,6 +280,11 @@ class SaleController extends Controller
         Gate::authorize("create",Sale::class);
         $sale_details = $request->sale_details;
         $payments = $request->payments;
+        $variants = app(ProductVariantService::class);
+        $blocked = $variants->guardMovableIds($variants->productIdsFromDetails($sale_details));
+        if ($blocked) {
+            return response()->json($blocked, 403);
+        }
         try {
             date_default_timezone_set('America/Lima');
             DB::beginTransaction();

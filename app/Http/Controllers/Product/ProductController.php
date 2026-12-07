@@ -8,6 +8,7 @@ use App\Models\Product\Product;
 use App\Imports\ImportExcelDemo;
 use App\Models\Config\Sucursale;
 use App\Models\Config\Warehouse;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Gate;
@@ -21,8 +22,11 @@ use App\Exports\Product\ProductDownloadExcel;
 use App\Http\Resources\Product\ProductResource;
 use App\Http\Resources\Product\ProductCollection;
 use App\Services\ProductSkuService;
+use App\Services\ProductVariantService;
+use App\Support\ProductSizeLabel;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Picqer\Barcode\BarcodeGeneratorPNG;
+use InvalidArgumentException;
 use RuntimeException;
 
 class ProductController extends Controller
@@ -48,7 +52,11 @@ class ProductController extends Controller
         $disponibilidad = $request->disponibilidad;
         $is_gift = $request->is_gift;
 
-        $products = Product::filterAdvance($search,$categorie_id,$warehouse_id,$unit_id,$sucursale_id,$disponibilidad,$is_gift)
+        $includeVariants = filter_var($request->input('include_variants', false), FILTER_VALIDATE_BOOLEAN);
+
+        $products = Product::with($this->productRelations())
+                            ->filterAdvance($search,$categorie_id,$warehouse_id,$unit_id,$sucursale_id,$disponibilidad,$is_gift)
+                            ->when(!$includeVariants, fn ($query) => $query->catalog())
                             ->orderBy("id","desc")
                             ->paginate(15);
 
@@ -95,9 +103,12 @@ class ProductController extends Controller
                     "id" => $categorie->id,
                     "name" => $categorie->title,
                     "sku_prefix" => $categorie->sku_prefix,
+                    "suggest_variants" => $this->suggestedSizeType($categorie->title) !== null,
+                    "suggested_size_type" => $this->suggestedSizeType($categorie->title),
                 ];
             }),
             "sku" => $skuService->config(request()->integer('product_categorie_id') ?: null),
+            "size_types" => ProductSizeLabel::catalogs(),
         ]);
     }
 
@@ -129,6 +140,7 @@ class ProductController extends Controller
 
         $products = Product::from("$this->schema.products")
                             ->filterAdvance($search,$categorie_id,$warehouse_id,$unit_id,$sucursale_id,$disponibilidad,$is_gift)
+                            ->sellable()
                             ->orderBy("id","desc")
                             ->get();
 
@@ -153,6 +165,7 @@ class ProductController extends Controller
         $products = Product::from("$this->schema.products")
             ->with('product_categorie')
             ->filterAdvance($search, $categorie_id, $warehouse_id, $unit_id, $sucursale_id, $disponibilidad, $is_gift)
+            ->sellable()
             ->whereNotNull('sku')
             ->where('sku', '<>', '')
             ->orderBy('sku')
@@ -236,6 +249,16 @@ class ProductController extends Controller
     public function store(Request $request, ProductSkuService $skuService)
     {
         Gate::authorize("create",Product::class);
+        if ((int) $request->input('product_kind', Product::KIND_SIMPLE) === Product::KIND_PARENT) {
+            return $this->storeWithVariants($request, $skuService);
+        }
+        if ((int) $request->input('product_kind') === Product::KIND_VARIANT) {
+            return response()->json([
+                "message" => 403,
+                "message_text" => "Una talla se crea desde el modelo, no como producto suelto.",
+            ]);
+        }
+
         $is_product_exits = Product::where("title",$request->title)->first();
         if($is_product_exits){
             return response()->json([
@@ -264,8 +287,12 @@ class ProductController extends Controller
             ]);
         }
 
-        $data = $request->except(['image', 'product_warehouses', 'product_wallets']);
+        $data = $request->except(['image', 'product_warehouses', 'product_wallets', 'variants', 'product_kind', 'parent_id', 'size_label', 'size_type', 'color_label', 'attributes']);
         $data['sku'] = $sku;
+        $data['product_kind'] = Product::KIND_SIMPLE;
+        $data['parent_id'] = null;
+        $data['size_label'] = null;
+        $data['size_type'] = null;
 
         // Imagen opcional: archivo subido o URL externa
         if (!$request->hasFile('image')) {
@@ -332,7 +359,7 @@ class ProductController extends Controller
     public function show(string $id)
     {
         Gate::authorize("update",Product::class);
-        $product = Product::findOrFail($id);
+        $product = Product::with($this->productRelations())->findOrFail($id);
 
         return response()->json([
             "product" => ProductResource::make($product),
@@ -354,6 +381,13 @@ class ProductController extends Controller
         }
 
         $product = Product::findOrFail($id);
+        if ((int) $product->product_kind === Product::KIND_VARIANT) {
+            return response()->json([
+                "message" => 403,
+                "message_text" => "Edita el modelo. La talla hereda nombre, precio e imagen.",
+            ]);
+        }
+
         $incomingSku = trim((string) $request->input('sku', ''));
 
         // En edición: si dejan vacío y el modo lo permite, conservar el SKU actual
@@ -381,8 +415,18 @@ class ProductController extends Controller
             ]);
         }
 
-        $data = $request->except(['image', 'product_warehouses', 'product_wallets']);
+        $data = $request->except(['image', 'product_warehouses', 'product_wallets', 'variants', 'product_kind', 'parent_id', 'size_label', 'size_type', 'color_label', 'attributes']);
         $data['sku'] = $sku;
+        if ((int) $product->product_kind === Product::KIND_PARENT && $request->filled('size_type')) {
+            try {
+                $data['size_type'] = ProductSizeLabel::assertType((int) $request->input('size_type'));
+            } catch (InvalidArgumentException $e) {
+                return response()->json([
+                    "message" => 403,
+                    "message_text" => $e->getMessage(),
+                ]);
+            }
+        }
 
         if (!$request->hasFile('image')) {
             $imageUrl = trim((string) $request->input('imagen', ''));
@@ -417,6 +461,11 @@ class ProductController extends Controller
                 ]);
             }
         }
+
+        if ((int) $product->product_kind === Product::KIND_PARENT) {
+            app(ProductVariantService::class)->propagate($product->fresh());
+        }
+
         return response()->json([
             "message" => 200,
         ]);
@@ -429,10 +478,198 @@ class ProductController extends Controller
     {
         Gate::authorize("delete",Product::class);
         $product = Product::findOrFail($id);
-        $product->delete();
+
+        try {
+            app(ProductVariantService::class)->deleteCatalogProduct($product);
+        } catch (RuntimeException $e) {
+            return response()->json([
+                "message" => 403,
+                "message_text" => $e->getMessage(),
+            ], 403);
+        }
 
         return response()->json([
             "message" => 200,
         ]);
+    }
+
+    public function storeVariant(Request $request, string $id, ProductVariantService $variants)
+    {
+        Gate::authorize("update", Product::class);
+        $parent = Product::findOrFail($id);
+
+        try {
+            $variant = $variants->addVariant(
+                $parent,
+                (string) $request->input('size_label', ''),
+                $request->input('sku'),
+                $request->input('warehouses', []) ?: []
+            );
+        } catch (QueryException $e) {
+            report($e);
+
+            return response()->json([
+                "message" => 403,
+                "message_text" => "No se pudo agregar la talla.",
+            ]);
+        } catch (InvalidArgumentException | RuntimeException $e) {
+            return response()->json([
+                "message" => 403,
+                "message_text" => $e->getMessage(),
+            ]);
+        }
+
+        $variant->load($this->productRelations());
+
+        return response()->json([
+            "message" => 200,
+            "variant" => ProductResource::make($variant),
+        ]);
+    }
+
+    public function destroyVariant(string $id, string $variantId, ProductVariantService $variants)
+    {
+        return $this->closeVariant($id, $variantId, $variants, false);
+    }
+
+    public function deactivateVariant(string $id, string $variantId, ProductVariantService $variants)
+    {
+        return $this->closeVariant($id, $variantId, $variants, true);
+    }
+
+    private function closeVariant(string $id, string $variantId, ProductVariantService $variants, bool $deactivateOnly)
+    {
+        Gate::authorize("update", Product::class);
+        $parent = Product::findOrFail($id);
+        $variant = Product::where('parent_id', $parent->id)->findOrFail($variantId);
+
+        try {
+            $result = $variants->removeVariant($variant, $deactivateOnly);
+        } catch (QueryException $e) {
+            report($e);
+
+            return response()->json([
+                "message" => 403,
+                "message_text" => "No se pudo quitar la talla.",
+            ]);
+        } catch (InvalidArgumentException | RuntimeException $e) {
+            return response()->json([
+                "message" => 403,
+                "message_text" => $e->getMessage(),
+            ]);
+        }
+
+        return response()->json([
+            "message" => 200,
+            "result" => $result,
+        ]);
+    }
+
+    private function storeWithVariants(Request $request, ProductSkuService $skuService)
+    {
+        $is_product_exits = Product::where("title", $request->title)->first();
+        if ($is_product_exits) {
+            return response()->json([
+                "message" => 403,
+                "message_text" => "EL NOMBRE DEL PRODUCTO YA EXISTE",
+            ]);
+        }
+
+        try {
+            $sku = $skuService->resolve(
+                $request->input('sku'),
+                $request->integer('product_categorie_id') ?: null
+            );
+        } catch (RuntimeException $e) {
+            return response()->json([
+                "message" => 403,
+                "message_text" => $e->getMessage(),
+            ], 403);
+        }
+
+        if (Product::where("sku", $sku)->exists()) {
+            return response()->json([
+                "message" => 403,
+                "message_text" => "EL SKU DEL PRODUCTO YA EXISTE",
+            ]);
+        }
+
+        $data = $request->except(['image', 'product_warehouses', 'product_wallets', 'variants', 'product_kind', 'parent_id', 'size_label']);
+        $data['sku'] = $sku;
+        $data['size_type'] = $request->input('size_type');
+        unset($data['imagen']);
+
+        $variants = $request->input('variants', []);
+        if (is_string($variants)) {
+            $variants = json_decode($variants, true) ?: [];
+        }
+        $wallets = json_decode($request->product_wallets, true) ?: [];
+        if (!is_array($wallets)) {
+            $wallets = [];
+        }
+
+        try {
+            $product = app(ProductVariantService::class)->createParentWithVariants($data, $variants, $wallets);
+        } catch (QueryException $e) {
+            report($e);
+
+            return response()->json([
+                "message" => 403,
+                "message_text" => "No se pudo guardar el producto.",
+            ]);
+        } catch (InvalidArgumentException | RuntimeException $e) {
+            return response()->json([
+                "message" => 403,
+                "message_text" => $e->getMessage(),
+            ]);
+        }
+
+        if ($request->hasFile("image")) {
+            $filePath = $request->file("image")->store('uploads', 's3');
+            if ($filePath == false) {
+                $path = Storage::putFile("products", $request->file("image"));
+                $product->update(["imagen" => $path]);
+            } else {
+                $url = Storage::disk('s3')->url($filePath);
+                $product->update(["imagen" => $url]);
+            }
+            app(ProductVariantService::class)->propagate($product->fresh());
+        } elseif (filter_var(trim((string) $request->input('imagen', '')), FILTER_VALIDATE_URL)) {
+            $product->update(["imagen" => trim((string) $request->input('imagen'))]);
+            app(ProductVariantService::class)->propagate($product->fresh());
+        }
+
+        return response()->json([
+            "message" => 200,
+        ]);
+    }
+
+    private function suggestedSizeType(mixed $title): ?int
+    {
+        $title = (string) $title;
+        if (preg_match('/calzado|zapato|tennis|sneaker|bota/i', $title) === 1) {
+            return ProductSizeLabel::TYPE_SHOES;
+        }
+        if (preg_match('/camisa|pantal[oó]n|ropa|polo|blusa|vestido|jean/i', $title) === 1) {
+            return ProductSizeLabel::TYPE_APPAREL;
+        }
+
+        return null;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function productRelations(): array
+    {
+        return [
+            'product_categorie',
+            'warehouses.warehouse',
+            'warehouses.unit',
+            'wallets.sucursale',
+            'wallets.unit',
+            'variants.warehouses.warehouse',
+            'variants.warehouses.unit',
+        ];
     }
 }

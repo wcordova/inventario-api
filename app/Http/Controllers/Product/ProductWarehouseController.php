@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Product;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Models\Product\ProductWarehouse;
+use App\Services\ProductVariantService;
 
 class ProductWarehouseController extends Controller
 {
@@ -27,6 +28,11 @@ class ProductWarehouseController extends Controller
         $unit_id = $request->unit_id;
         $stock = $request->stock;
         $umbral = $request->umbral;
+
+        $blocked = app(ProductVariantService::class)->guardMovableIds([(int) $product_id]);
+        if ($blocked) {
+            return response()->json($blocked, 403);
+        }
 
         // EL MODELO PARA CREAR EL NUEVO REGISTRO
         $product_warehouse = ProductWarehouse::create([
@@ -84,6 +90,10 @@ class ProductWarehouseController extends Controller
         }
 
         $product_warehouse = ProductWarehouse::findOrFail($id);
+        $blocked = app(ProductVariantService::class)->guardMovableIds([(int) $product_warehouse->product_id]);
+        if ($blocked) {
+            return response()->json($blocked, 403);
+        }
         $product_warehouse->update([
             "warehouse_id" => $warehouse_id,
             "unit_id" => $unit_id,

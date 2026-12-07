@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\Sale\SaleDetail;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Sale\SaleDetailResource;
+use App\Services\ProductVariantService;
 
 class SaleDetailController extends Controller
 {
@@ -28,6 +29,11 @@ class SaleDetailController extends Controller
         // subtotal
         // total
         $product = $request->product;
+        $variants = app(ProductVariantService::class);
+        $blocked = $variants->guardMovableIds([(int) ($product['id'] ?? 0)]);
+        if ($blocked) {
+            return response()->json($blocked, 403);
+        }
         $sale_detail = SaleDetail::create([
             "sale_id" => $request->sale_id,
             "product_id" => $product["id"],

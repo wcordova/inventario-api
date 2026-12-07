@@ -32,6 +32,7 @@ class MobileProductService
             $product = Product::create([
                 'title' => $input['title'],
                 'sku' => $sku,
+                'product_kind' => Product::KIND_SIMPLE,
                 'product_categorie_id' => null,
                 'price_general' => $input['price'],
                 'price_company' => $input['price'],

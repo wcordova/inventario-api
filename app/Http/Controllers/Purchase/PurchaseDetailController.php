@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Purchase;
 
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use App\Models\Purchase\Purchase;
 use App\Http\Controllers\Controller;
 use App\Models\Purchase\PurchaseDetail;
 use App\Models\Product\ProductWarehouse;
+use App\Services\ProductVariantService;
 
 class PurchaseDetailController extends Controller
 {
@@ -16,30 +18,34 @@ class PurchaseDetailController extends Controller
         $purchase_id = $request->purchase_id;
         $purchase_detail_id = $request->purchase_detail_id;
 
+        return DB::transaction(function () use ($purchase_id, $purchase_detail_id) {
         $purchase = Purchase::findOrFail($purchase_id);
         $purchase_detail = PurchaseDetail::findOrFail($purchase_detail_id);
         date_default_timezone_set('America/Lima');
-        $purchase_detail->update([
-            "state" => 2,
-            "user_entrega" => auth('api')->user()->id,
-            "date_entrega" => now(),
-        ]);
-
-        $product_warehouse = ProductWarehouse::where("product_id",$purchase_detail->product_id)
-                                                ->where("warehouse_id",$purchase->warehouse_id)
-                                                ->where("unit_id",$purchase_detail->unit_id)
-                                                ->first();
-        if($product_warehouse){
-            $product_warehouse->update([
-                "stock" => $product_warehouse->stock + $purchase_detail->quantity,
-            ]);                      
-        }else{
-            ProductWarehouse::create([
-                "product_id" => $purchase_detail->product_id,
-                "warehouse_id" => $purchase->warehouse_id,
-                "unit_id" => $purchase_detail->unit_id,
-                "stock" => $purchase_detail->quantity,
+        if ((int) $purchase_detail->state !== 2) {
+            $purchase_detail->update([
+                "state" => 2,
+                "user_entrega" => auth('api')->user()->id,
+                "date_entrega" => now(),
             ]);
+
+            $product_warehouse = ProductWarehouse::where("product_id",$purchase_detail->product_id)
+                                                    ->where("warehouse_id",$purchase->warehouse_id)
+                                                    ->where("unit_id",$purchase_detail->unit_id)
+                                                    ->first();
+            if($product_warehouse){
+                $product_warehouse->update([
+                    "stock" => $product_warehouse->stock + $purchase_detail->quantity,
+                ]);
+            }else{
+                ProductWarehouse::create([
+                    "product_id" => $purchase_detail->product_id,
+                    "warehouse_id" => $purchase->warehouse_id,
+                    "unit_id" => $purchase_detail->unit_id,
+                    "stock" => $purchase_detail->quantity,
+                    "state_stock" => 1,
+                ]);
+            }
         }
 
         $state = 1;
@@ -80,6 +86,7 @@ class PurchaseDetailController extends Controller
                 "description" => $purchase_detail->description,
             ],
         ]);
+        });
     }
     /**
      * Store a newly created resource in storage.
@@ -94,6 +101,11 @@ class PurchaseDetailController extends Controller
         // quantity
         // total
         $product = $request->product;
+        $variants = app(ProductVariantService::class);
+        $blocked = $variants->guardMovableIds([(int) ($product['id'] ?? 0)]);
+        if ($blocked) {
+            return response()->json($blocked, 403);
+        }
 
         $purchase_detail = PurchaseDetail::create([
             "purchase_id" => $request->purchase_id,

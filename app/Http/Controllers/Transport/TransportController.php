@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\Config\Warehouse;
 use App\Models\Transport\Transport;
 use App\Http\Controllers\Controller;
+use App\Services\ProductVariantService;
 use App\Models\Transport\TransportDetail;
 use App\Http\Resources\Transport\TransportResource;
 use App\Http\Resources\Transport\TransportCollection;
@@ -65,6 +66,11 @@ class TransportController extends Controller
      */
     public function store(Request $request)
     {
+        $variants = app(ProductVariantService::class);
+        $blocked = $variants->guardMovableIds($variants->productIdsFromDetails($request->transport_details));
+        if ($blocked) {
+            return response()->json($blocked, 403);
+        }
         $transport = Transport::create([
             "warehouse_start_id"  => $request->warehouse_start_id,
             "warehouse_end_id"  => $request->warehouse_end_id,

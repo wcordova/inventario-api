@@ -9,6 +9,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\Config\Warehouse;
 use App\Models\Purchase\Purchase;
 use App\Http\Controllers\Controller;
+use App\Services\ProductVariantService;
 use Illuminate\Support\Facades\Gate;
 use App\Models\Purchase\PurchaseDetail;
 use App\Http\Resources\Purchase\PurchaseResource;
@@ -87,6 +88,11 @@ class PurchaseController extends Controller
         // importe
         // igv
         Gate::authorize("create",Purchase::class);
+        $variants = app(ProductVariantService::class);
+        $blocked = $variants->guardMovableIds($variants->productIdsFromDetails($request->purchase_details));
+        if ($blocked) {
+            return response()->json($blocked, 403);
+        }
         $purchase = Purchase::create([
             "warehouse_id" => $request->warehouse_id,
             "user_id" => auth('api')->user()->id,

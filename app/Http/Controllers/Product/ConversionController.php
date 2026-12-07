@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\Product\Conversion;
 use App\Http\Controllers\Controller;
 use App\Models\Product\ProductWarehouse;
+use App\Services\ProductVariantService;
 use App\Http\Resources\Conversion\ConversionResource;
 use App\Http\Resources\Conversion\ConversionCollection;
 
@@ -45,6 +46,11 @@ class ConversionController extends Controller
         // quantity_start
         // quantity_end
         // description
+
+        $blocked = app(ProductVariantService::class)->guardMovableIds([(int) $request->product_id]);
+        if ($blocked) {
+            return response()->json($blocked, 403);
+        }
 
         //DISMINUCIÓN DE STOCK
 

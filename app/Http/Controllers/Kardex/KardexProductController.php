@@ -9,6 +9,7 @@ use App\Models\Product\Product;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
 use App\Models\Kardex\ProductStockInitial;
+use App\Support\ProductSizeLabel;
 use PhpOffice\PhpSpreadsheet\Reader\Xls\RC4;
 
 class KardexProductController extends Controller
@@ -26,6 +27,13 @@ class KardexProductController extends Controller
         $month = $request->month;
         $warehouse_id = $request->warehouse_id;
         $product_id = $request->product_id;
+        // El modelo (padre) no tiene stock. El kardex vive en cada talla.
+        $productIds = $this->kardexProductIds($product_id);
+        if ($productIds === []) {
+            return response()->json([
+                "kardex_products" => [],
+            ]);
+        }
 
         $movimients_products = collect([]);
         // 1.- AGRUPAR LAS ENTRADAS Y SALIDAS DE LOS PRODUCTOS
@@ -41,9 +49,7 @@ class KardexProductController extends Controller
             if($warehouse_id){
                 $query_purchase->where("$this->schema.purchases.warehouse_id",$warehouse_id);
             }
-            if($product_id){
-                $query_purchase->where("$this->schema.purchase_details.product_id",$product_id);
-            }
+            $this->restrictProducts($query_purchase, "$this->schema.purchase_details.product_id", $productIds);
 
             $query_purchase = $query_purchase->selectRaw("
                         $this->schema.purchase_details.product_id as product_id,
@@ -72,9 +78,7 @@ class KardexProductController extends Controller
             if($warehouse_id){
                 $query_transport_entrega->where("$this->schema.transports.warehouse_end_id",$warehouse_id);
             }
-            if($product_id){
-                $query_transport_entrega->where("$this->schema.transport_details.product_id",$product_id);
-            } 
+            $this->restrictProducts($query_transport_entrega, "$this->schema.transport_details.product_id", $productIds); 
 
             $query_transport_entrega = $query_transport_entrega->selectRaw("
                 $this->schema.transport_details.product_id as product_id,
@@ -101,9 +105,7 @@ class KardexProductController extends Controller
             if($warehouse_id){
                 $query_conversions_entrega->where("$this->schema.conversions.warehouse_id",$warehouse_id);
             }
-            if($product_id){
-                $query_conversions_entrega->where("$this->schema.conversions.product_id",$product_id);
-            }   
+            $this->restrictProducts($query_conversions_entrega, "$this->schema.conversions.product_id", $productIds);   
             $query_conversions_entrega = $query_conversions_entrega->selectRaw("
                 $this->schema.conversions.product_id as product_id,
                 $this->schema.products.title as product_title,
@@ -130,9 +132,7 @@ class KardexProductController extends Controller
             if($warehouse_id){
                 $query_sale_details_attentions->where("$this->schema.sale_detail_attentions.warehouse_id",$warehouse_id);
             }
-            if($product_id){
-                $query_sale_details_attentions->where("$this->schema.sale_detail_attentions.product_id",$product_id);
-            }    
+            $this->restrictProducts($query_sale_details_attentions, "$this->schema.sale_detail_attentions.product_id", $productIds);    
             
             $query_sale_details_attentions = $query_sale_details_attentions->selectRaw("
                 $this->schema.sale_detail_attentions.product_id as product_id,
@@ -163,9 +163,7 @@ class KardexProductController extends Controller
             if($warehouse_id){
                 $query_transport_salida->where("$this->schema.transports.warehouse_start_id",$warehouse_id);
             }
-            if($product_id){
-                $query_transport_salida->where("$this->schema.transport_details.product_id",$product_id);
-            } 
+            $this->restrictProducts($query_transport_salida, "$this->schema.transport_details.product_id", $productIds); 
 
             $query_transport_salida = $query_transport_salida->selectRaw("
                 $this->schema.transport_details.product_id as product_id,
@@ -192,9 +190,7 @@ class KardexProductController extends Controller
             if($warehouse_id){
                 $query_conversions_salida->where("$this->schema.conversions.warehouse_id",$warehouse_id);
             }
-            if($product_id){
-                $query_conversions_salida->where("$this->schema.conversions.product_id",$product_id);
-            }   
+            $this->restrictProducts($query_conversions_salida, "$this->schema.conversions.product_id", $productIds);   
             $query_conversions_salida = $query_conversions_salida->selectRaw("
                 $this->schema.conversions.product_id as product_id,
                 $this->schema.products.title as product_title,
@@ -223,9 +219,7 @@ class KardexProductController extends Controller
             if($warehouse_id){
                 $query_refound_products->where("$this->schema.refound_products.warehouse_id",$warehouse_id);
             }
-            if($product_id){
-                $query_refound_products->where("$this->schema.refound_products.product_id",$product_id);
-            }   
+            $this->restrictProducts($query_refound_products, "$this->schema.refound_products.product_id", $productIds);   
 
             $query_refound_products = $query_refound_products->selectRaw("
                 $this->schema.refound_products.product_id as product_id,
@@ -255,9 +249,7 @@ class KardexProductController extends Controller
             if ($warehouse_id) {
                 $query_refound_entries->where("$this->schema.refound_products.warehouse_id", $warehouse_id);
             }
-            if ($product_id) {
-                $query_refound_entries->where("$this->schema.refound_products.product_id", $product_id);
-            }
+            $this->restrictProducts($query_refound_entries, "$this->schema.refound_products.product_id", $productIds);
 
             $query_refound_entries = $query_refound_entries->selectRaw("
                 $this->schema.refound_products.product_id as product_id,
@@ -276,7 +268,7 @@ class KardexProductController extends Controller
                 $movimients_products->push($refound_product);
             }
 
-            foreach ($this->initialStockMovements($year, $month, $warehouse_id, $product_id) as $initial_stock) {
+            foreach ($this->initialStockMovements($year, $month, $warehouse_id, $productIds) as $initial_stock) {
                 $movimients_products->push($initial_stock);
             }
         //2. AGRUPAR LOS PRODUCTOS
@@ -390,11 +382,20 @@ class KardexProductController extends Controller
                 "sku" => $product->sku,
                 "categoria" => $product->product_categorie->title,
                 "movimient_for_units" => $movimients_for_units,
-                // 
                 "unit_first" => $units->first(),
                 "units" => $units,
+                "sort" => ProductSizeLabel::sortKey((string) ($product->size_label ?? '')),
             ]);
         }
+
+        $kardex_products = $kardex_products
+            ->sortBy("sort")
+            ->map(function ($row) {
+                unset($row["sort"]);
+
+                return $row;
+            })
+            ->values();
 
         return response()->json([
             "kardex_products" => $kardex_products,
@@ -432,12 +433,53 @@ class KardexProductController extends Controller
     }
 
     /**
+     * Null mantiene el reporte de todos los productos. Un arreglo vacío no coincide con ninguno.
+     *
+     * @return list<int>|null
+     */
+    private function kardexProductIds(mixed $productId): ?array
+    {
+        if (!$productId) {
+            return null;
+        }
+
+        $product = Product::query()->find($productId);
+        if (!$product) {
+            return [(int) $productId];
+        }
+
+        if ((int) $product->product_kind === Product::KIND_PARENT) {
+            return Product::query()
+                ->where("parent_id", $product->id)
+                ->pluck("id")
+                ->map(fn ($id) => (int) $id)
+                ->all();
+        }
+
+        return [(int) $product->id];
+    }
+
+    /**
+     * @param  list<int>|null  $productIds
+     */
+    private function restrictProducts($query, string $column, ?array $productIds): void
+    {
+        if ($productIds === null) {
+            return;
+        }
+
+        $query->whereIn($column, $productIds);
+    }
+
+    /**
      * Stock cargado al crear el producto. No queda en un movimiento, solo en
      * product_warehouses.stock, así que se reconstruye: stock actual menos
      * el neto de compras, ventas, traslados, conversiones y devoluciones.
      * El alta no guarda costo, por eso el valor unitario es 0.
+     *
+     * @param  list<int>|null  $productIds
      */
-    private function initialStockMovements($year, $month, $warehouseId, $productId)
+    private function initialStockMovements($year, $month, $warehouseId, ?array $productIds)
     {
         $schema = $this->schema;
         $monthStart = sprintf("%s-%s-01", $year, $month);
@@ -450,8 +492,11 @@ class KardexProductController extends Controller
         if ($warehouseId) {
             $warehouses->where("pw.warehouse_id", $warehouseId);
         }
-        if ($productId) {
-            $warehouses->where("pw.product_id", $productId);
+        if ($productIds === []) {
+            return collect();
+        }
+        if ($productIds !== null) {
+            $warehouses->whereIn("pw.product_id", $productIds);
         }
 
         $warehouses = $warehouses->selectRaw("

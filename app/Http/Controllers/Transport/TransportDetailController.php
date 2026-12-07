@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\Transport\Transport;
 use App\Http\Controllers\Controller;
 use App\Models\Product\ProductWarehouse;
+use App\Services\ProductVariantService;
 use App\Models\Transport\TransportDetail;
 
 class TransportDetailController extends Controller
@@ -154,6 +155,11 @@ class TransportDetailController extends Controller
         // quantity
         // total
         $product = $request->product;
+        $variants = app(ProductVariantService::class);
+        $blocked = $variants->guardMovableIds([(int) ($product['id'] ?? 0)]);
+        if ($blocked) {
+            return response()->json($blocked, 403);
+        }
         $transport = Transport::findOrFail($request->transport_id);
         if($transport->state >= 3){
             return response()->json([

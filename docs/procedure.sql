@@ -263,17 +263,37 @@ BEGIN
 	        warranty_day DOUBLE PRECISION DEFAULT 0 NOT NULL CHECK (warranty_day >= 0),
 	        tax_selected SMALLINT DEFAULT 1 NOT NULL,
 	        importe_iva DOUBLE PRECISION DEFAULT 18 NOT NULL CHECK (importe_iva >= 0),
+	        parent_id BIGINT,
+	        product_kind SMALLINT DEFAULT 1 NOT NULL CHECK (product_kind IN (1, 2, 3)),
+	        size_label VARCHAR(10),
+	        color_label VARCHAR(30),
+	        attributes JSONB,
+	        size_type SMALLINT,
 	        created_at TIMESTAMP,
 	        updated_at TIMESTAMP,
 	        deleted_at TIMESTAMP,
-	        sku VARCHAR(100) NOT NULL UNIQUE
+	        sku VARCHAR(100) NOT NULL UNIQUE,
+	        CONSTRAINT products_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES %I.products(id),
+	        CONSTRAINT products_size_type_check CHECK (size_type IS NULL OR size_type IN (1, 2)),
+	        CONSTRAINT products_variant_shape_check CHECK (
+	            (product_kind = 1 AND parent_id IS NULL AND size_label IS NULL)
+	            OR (product_kind = 2 AND parent_id IS NULL)
+	            OR (product_kind = 3 AND parent_id IS NOT NULL AND size_label IS NOT NULL)
+	        )
 	    )
-	$f$, tenant_name, tenant_name);
+	$f$, tenant_name, tenant_name, tenant_name);
 	
 	-- Índices recomendados
 	EXECUTE format('
 	    CREATE INDEX idx_%I_products_category ON %I.products(product_categorie_id);
 	', tenant_name, tenant_name);
+
+	EXECUTE format('CREATE INDEX %I ON %I.products(parent_id);', 'idx_' || tenant_name || '_products_parent', tenant_name);
+	EXECUTE format('CREATE INDEX %I ON %I.products(product_kind);', 'idx_' || tenant_name || '_products_kind', tenant_name);
+	EXECUTE format('
+	    CREATE UNIQUE INDEX %I ON %I.products (parent_id, lower(size_label))
+	    WHERE deleted_at IS NULL AND parent_id IS NOT NULL;
+	', 'uq_' || tenant_name || '_products_parent_size', tenant_name);
 	
 	--EXECUTE format('    CREATE UNIQUE INDEX uq_%I_products_sku ON %I.products(sku);', tenant_name, tenant_name);
 
@@ -309,6 +329,26 @@ BEGIN
 	
 	EXECUTE format('
 	    COMMENT ON COLUMN %I.products.state_stock IS ''Estado del stock: 0=Inactivo, 1=Activo'';
+	', tenant_name);
+
+	EXECUTE format('
+	    COMMENT ON COLUMN %I.products.product_kind IS ''1=simple, 2=padre (no vendible), 3=variante (talla)'';
+	', tenant_name);
+
+	EXECUTE format('
+	    COMMENT ON COLUMN %I.products.parent_id IS ''Producto padre cuando product_kind=3. NULL en simple y padre'';
+	', tenant_name);
+
+	EXECUTE format('
+	    COMMENT ON COLUMN %I.products.size_label IS ''Etiqueta de talla. Solo en variantes'';
+	', tenant_name);
+
+	EXECUTE format('
+	    COMMENT ON COLUMN %I.products.color_label IS ''Reservado. El MVP de variantes no usa color'';
+	', tenant_name);
+
+	EXECUTE format('
+	    COMMENT ON COLUMN %I.products.size_type IS ''Tipo de talle del padre: 1=zapatos, 2=ropa (camisa y pantalón). NULL en simple y variante'';
 	', tenant_name);
 
 	-- Crear secuencia para warehouses
@@ -607,7 +647,7 @@ BEGIN
 	        user_id BIGINT NOT NULL,
 	        sucursale_id BIGINT NOT NULL,
 	        date_emision TIMESTAMP,
-	        state SMALLINT DEFAULT 1 NOT NULL CHECK (state IN (0, 1)),
+	        state SMALLINT DEFAULT 1 NOT NULL CHECK (state IN (1, 2, 3)), -- 1 solicitud, 2 parcial, 3 completo
 	        type_comprobant VARCHAR(100) NOT NULL,
 	        n_comprobant VARCHAR(100) NOT NULL,
 	        provider_id BIGINT NOT NULL,
