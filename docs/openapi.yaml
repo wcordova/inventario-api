@@ -541,9 +541,15 @@ components:
         is_discount:
           type: integer
           nullable: true
+          description: |
+            2 = el producto admite descuento en venta.
+            Otro valor = no se puede aplicar descuento.
         max_discount:
           type: number
           nullable: true
+          description: |
+            Porcentaje máximo de descuento sobre el precio unitario
+            (ej. 20 = hasta 20% del precio). Solo aplica si is_discount = 2.
         is_gift:
           type: integer
           nullable: true
@@ -776,6 +782,8 @@ components:
           type: number
         discount:
           type: number
+          description: |
+            Suma de (descuento_unitario × cantidad) de todos los detalles.
         total:
           type: number
         igv:
@@ -817,12 +825,21 @@ components:
           type: number
         discount:
           type: number
+          description: |
+            Descuento monetario por unidad (no porcentaje).
+            Subtotal línea = (price - discount + igv) × quantity en UI admin;
+            el campo `subtotal` del detalle es por unidad (price - discount + igv).
+            Solo permitido si el producto tiene is_discount = 2 y no supera
+            max_discount% del price.
         subtotal:
           type: number
+          description: Monto por unidad tras descuento e IVA (price - discount + igv).
         igv:
           type: number
+          description: IVA/IGV por unidad calculado sobre el precio (sin descontar).
         total:
           type: number
+          description: subtotal × quantity
     SaleProductRef:
       type: object
       required: [id]
@@ -838,7 +855,9 @@ components:
       properties:
         method_payment:
           type: string
-          description: EFECTIVO, DEPOSITO, TRANSFERENCIA, YAPE o PLIN
+          description: |
+            En la app móvil: EFECTIVO o DEPOSITO.
+            Contado/crédito se expresa con state_payment / paid_out, no con este campo.
         amount:
           type: number
     SaleIndexRequest:

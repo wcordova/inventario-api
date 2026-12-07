@@ -880,11 +880,13 @@
                     },
                     "is_discount": {
                         "type": "integer",
-                        "nullable": true
+                        "nullable": true,
+                        "description": "2 = el producto admite descuento en venta.\nOtro valor = no se puede aplicar descuento.\n"
                     },
                     "max_discount": {
                         "type": "number",
-                        "nullable": true
+                        "nullable": true,
+                        "description": "Porcentaje máximo de descuento sobre el precio unitario\n(ej. 20 = hasta 20% del precio). Solo aplica si is_discount = 2.\n"
                     },
                     "is_gift": {
                         "type": "integer",
@@ -1219,7 +1221,8 @@
                         "type": "number"
                     },
                     "discount": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "Suma de (descuento_unitario × cantidad) de todos los detalles.\n"
                     },
                     "total": {
                         "type": "number"
@@ -1289,16 +1292,20 @@
                         "type": "number"
                     },
                     "discount": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "Descuento monetario por unidad (no porcentaje).\nSubtotal línea = (price - discount + igv) × quantity en UI admin;\nel campo `subtotal` del detalle es por unidad (price - discount + igv).\nSolo permitido si el producto tiene is_discount = 2 y no supera\nmax_discount% del price.\n"
                     },
                     "subtotal": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "Monto por unidad tras descuento e IVA (price - discount + igv)."
                     },
                     "igv": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "IVA/IGV por unidad calculado sobre el precio (sin descontar)."
                     },
                     "total": {
-                        "type": "number"
+                        "type": "number",
+                        "description": "subtotal × quantity"
                     }
                 }
             },
@@ -1326,7 +1333,7 @@
                 "properties": {
                     "method_payment": {
                         "type": "string",
-                        "description": "EFECTIVO, DEPOSITO, TRANSFERENCIA, YAPE o PLIN"
+                        "description": "En la app móvil: EFECTIVO o DEPOSITO.\nContado/crédito se expresa con state_payment / paid_out, no con este campo.\n"
                     },
                     "amount": {
                         "type": "number"
